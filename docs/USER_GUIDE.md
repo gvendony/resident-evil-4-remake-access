@@ -81,7 +81,9 @@ Fighting:
 - J: head aim assist on or off (off by default). While you aim, the camera follows the head of the enemy closest to the view.
 - 9: automatic pick-up on or off (on by default). Free items you walk past are picked up and the item screen is closed after its name is read.
 
-Grab escape: when an enemy grabs you, the mod presses the break-free key for you. This can be turned off in the settings file (qte_auto).
+Grab escape: when an enemy grabs you, the mod presses the break-free key (Space) for you, and during a knife escape prompt it also presses Right Shift, the game's attack key for the knife escape. This can be turned off in the settings file (qte_auto).
+
+Hit cues: a short click when one of your shots hits an enemy (panned toward it), and a low tone with "Enemy down" when an enemy dies. Turn them off with hit_cues in the settings file.
 
 ## The attache case and files
 
@@ -103,13 +105,14 @@ Settings are in the game folder, in reframework\data\re4access_config.json. The 
 - read_descriptions: read menu descriptions after the entry.
 - announce_blocked: say "Blocked" when walking into an obstacle.
 - enemy_cues: tones for nearby enemies.
+- hit_cues: hit and kill cues.
 - qte_auto: automatic grab escape.
 - auto_pickup, auto_pickup_close: automatic pick-up and closing the item screen.
 - aim_assist_head: the head aim assist (false = off).
 - mouse_park_auto: move the mouse pointer aside when a menu opens.
 - check_updates, update_key: the update check at start and its key.
 
-The mod writes a log to reframework\data\re4access_log.txt. Please attach it when you report a problem.
+The mod writes a log to reframework\data\re4access_log.txt. The log of the previous game session is kept as re4access_log_previous.txt, so a problem can still be reported after restarting the game. Please attach the log when you report a problem.
 
 ## Uninstalling
 

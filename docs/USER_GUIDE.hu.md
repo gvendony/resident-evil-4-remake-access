@@ -81,7 +81,9 @@ Harc:
 - J: fejcélzás-segéd be és ki (alapból ki). Célzás közben a kamera a nézet közepéhez legközelebbi ellenség fejét követi.
 - 9: automatikus tárgyfelvétel be és ki (alapból be). A szabadon fekvő tárgyakat felveszi, ha elhaladsz mellettük, és a név felolvasása után bezárja a tárgyképernyőt.
 
-Szabadulás megragadásból: ha egy ellenség elkap, a mod nyomja helyetted a kiszabadulás billentyűjét. Ez a beállításfájlban kikapcsolható (qte_auto).
+Szabadulás megragadásból: ha egy ellenség elkap, a mod nyomja helyetted a kiszabadulás billentyűjét (Szóköz), késes kiszabadulásnál pedig a jobb Shiftet is, ami a játékban a késes kiszabadulás támadógombja. Ez a beállításfájlban kikapcsolható (qte_auto).
+
+Találatjelzés: rövid kattanás, ha egy lövésed eltalál egy ellenséget (az ellenség irányából), és mély hang "Enemy down" bemondással, ha egy ellenség meghal. A beállításfájlban kikapcsolható (hit_cues).
 
 ## Aktatáska és dokumentumok
 
@@ -103,13 +105,14 @@ A beállítások a játék mappájában, a reframework\data\re4access_config.jso
 - read_descriptions: a menüleírások felolvasása.
 - announce_blocked: "Blocked" bemondása akadálynál.
 - enemy_cues: hangjelzés a közeli ellenségekről.
+- hit_cues: találat- és öléshang.
 - qte_auto: automatikus kiszabadulás.
 - auto_pickup, auto_pickup_close: automatikus tárgyfelvétel és a tárgyképernyő bezárása.
 - aim_assist_head: a fejcélzás-segéd (false = ki).
 - mouse_park_auto: az egérmutató félretolása menü megnyitásakor.
 - check_updates, update_key: a frissítés keresése induláskor és a billentyűje.
 
-A mod naplót ír ide: reframework\data\re4access_log.txt. Hibabejelentéskor kérlek, csatold.
+A mod naplót ír ide: reframework\data\re4access_log.txt. Az előző játékmenet naplója re4access_log_previous.txt néven megmarad, így a játék újraindítása után is bejelenthető a hiba. Hibabejelentéskor kérlek, csatold a naplót.
 
 ## Eltávolítás
 
