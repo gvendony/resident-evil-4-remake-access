@@ -357,4 +357,16 @@ function S.interact_names_the_key_a_lock_needs(t)
     package.loaded["re4access.items"] = nil
 end
 
+-- 2026-12-01: the demo's route led a playtester astray in the full game.
+function S.routes_stay_on_their_own_levels(t)
+    package.loaded["re4access.route"] = nil
+    local route = require("re4access.route")
+    local demo = { maps = { "AIMap_loc70", "AIMap_loc72" } }
+    t.ok(route.matches(demo, { "AIMap_loc72" }), "demo route in the demo")
+    t.ok(not route.matches(demo, { "NavMesh_Loc4000", "NavMesh_Loc4010" }), "not in the full game")
+    t.ok(not route.matches(demo, {}), "not when the maps are unknown")
+    t.ok(route.matches({}, { "NavMesh_Loc4000" }), "a route without maps everywhere")
+    t.eq(require("re4access.config").get("route_tone"), false, "guidance beeps off by default")
+end
+
 return S

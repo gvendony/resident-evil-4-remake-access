@@ -1,17 +1,15 @@
-First public preview of RE4 Access, a screen reader accessibility mod for Resident Evil 4 (2023, Steam).
+Fixes from the first playtest reports.
 
 Downloads:
-- RE4Access-Setup-0.1.exe: installer. Finds the game in your Steam library and installs REFramework (dinput8.dll) if it is missing.
-- RE4Access-0.1.zip: the same files. Extract into the game folder, the one with re4.exe.
+- RE4Access-Setup-0.1.1.exe: installer. Finds the game in your Steam library and installs REFramework (dinput8.dll) if it is missing.
+- RE4Access-0.1.1.zip: the same files. Extract into the game folder, the one with re4.exe.
 - SHA256SUMS.txt: checksums.
 
-Read the user guide before playing: [English](https://github.com/gvendony/resident-evil-4-remake-access/blob/main/docs/USER_GUIDE.md), [magyar](https://github.com/gvendony/resident-evil-4-remake-access/blob/main/docs/USER_GUIDE.hu.md). The guide is also installed in the RE4Access folder of the game.
+Changes:
+- Path guidance beeps no longer lead you astray in the full game. The only recorded route came from the demo, and its beeps were active in the full game too. Routes now work only on the level they were recorded on, and the guidance beeps are off by default (F10 turns them on).
 
-What it does:
-- Reads menus, settings, screens, subtitles, objectives, tutorials, button hints and the attache case (items, files) through NVDA, JAWS or SAPI.
-- Nearby doors, items, objects and enemies with distance and direction; sound cues; obstacle radar.
-- Lists of things to use (U), items (X) and enemies (Y); auto-walk to a chosen target on the game's navigation meshes (F8).
-- Automatic item pick-up and grab escape (on by default, switchable).
-- Optional assist, off by default: head aim assist (J).
+To head for the objective without auto-walk: press O for the objective's distance and direction, N to turn the camera toward it, then walk with W. F4 is the obstacle radar.
 
-Known limitations: tested from the start through the village and the farm after it; later areas are untested. Auto-walk can still get stuck at stairs and narrow gaps. Only the Steam version has been tried. Please report problems in Issues and attach reframework\data\re4access_log.txt.
+If you already installed 0.1, your settings file keeps your old beep setting: press F10 once if the beeps are still on.
+
+User guide: [English](https://github.com/gvendony/resident-evil-4-remake-access/blob/main/docs/USER_GUIDE.md), [magyar](https://github.com/gvendony/resident-evil-4-remake-access/blob/main/docs/USER_GUIDE.hu.md). Please report problems in Issues or in the forum thread, and attach reframework\data\re4access_log.txt.

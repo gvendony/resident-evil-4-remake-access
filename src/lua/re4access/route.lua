@@ -156,7 +156,34 @@ end
 local WINDOW_BACK, WINDOW_AHEAD, WINDOW_RANGE = 12, 12, 5.0
 local AT_ACTION = 1.5   -- meters: the player is at an action point
 local LEFT_ACTION = 2.5 -- meters: after being at it, this far away = done
+-- A route with "maps" (navigation map names) belongs to those levels only.
+-- 2026-12-01: the demo's chapter 1 route (AIMap_loc7x maps) was active in the
+-- full game too, and its beeps led a playtester astray ("the path beeps went
+-- wrong and I could not go on").
+function M.matches(r, names)
+    if type(r.maps) ~= "table" then return true end
+    for _, n in ipairs(names or {}) do
+        for _, m in ipairs(r.maps) do
+            if n == m then return true end
+        end
+    end
+    return false
+end
+
+local function current_maps()
+    local pf = package.loaded["re4access.pathfind"] or require("re4access.pathfind")
+    local ok, names = pcall(pf.map_names)
+    if ok and type(names) == "table" then return names end
+    return {}
+end
+
 local function update_active(p)
+    local names = current_maps()
+    local here = {}
+    for _, r in ipairs(routes) do
+        if M.matches(r, names) then here[#here + 1] = r end
+    end
+    if active and not M.matches(active.route, names) then active = nil end
     if active then
         local r, best = active.route, nil
         -- Never go back before an action point already reached: on a detour
@@ -182,7 +209,7 @@ local function update_active(p)
     -- route passes the basement twice (down, then back up), and the nearest
     -- point of the way down sent the player back to the curtain.
     local best = nil
-    for _, r in ipairs(routes) do
+    for _, r in ipairs(here) do
         for i, q in ipairs(r.points) do
           if i >= (r.reached or 1) then
             local d = dist2d(p, q)
@@ -197,7 +224,7 @@ local function update_active(p)
     -- Nothing near after the last action reached (new game, earlier checkpoint):
     -- search the whole route and forget the progress.
     if best == nil then
-        for _, r in ipairs(routes) do
+        for _, r in ipairs(here) do
             for i, q in ipairs(r.points) do
                 local d = dist2d(p, q)
                 if d <= ACTIVE_RANGE and (best == nil or d < best.dist) then best = { route = r, index = i, dist = d } end

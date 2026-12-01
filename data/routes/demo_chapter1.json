@@ -1,5 +1,6 @@
 {
  "name": "Chapter 1: to the hunter's lodge and its basement",
+ "maps": ["AIMap_loc70", "AIMap_loc72", "AIMap_loc73", "AIMap_loc74", "AIMap_loc76", "AIMap_loc77", "loc78"],
  "points": [
   {
    "x": -256.73,

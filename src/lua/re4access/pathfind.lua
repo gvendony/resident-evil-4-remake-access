@@ -335,4 +335,14 @@ end
 
 function M.reload() maps, loaded, active_t = nil, {}, -100 end
 
+-- Names of the current level's navigation maps (route.lua: routes made for
+-- other levels stay off).
+function M.map_names()
+    load_maps()
+    local out = {}
+    if type(active_names) ~= "string" then return out end
+    for n in active_names:gmatch("[^,]+") do out[#out + 1] = n end
+    return out
+end
+
 return M
