@@ -367,6 +367,13 @@ function S.routes_stay_on_their_own_levels(t)
     t.ok(not route.matches(demo, {}), "not when the maps are unknown")
     t.ok(route.matches({}, { "NavMesh_Loc4000" }), "a route without maps everywhere")
     t.eq(require("re4access.config").get("route_tone"), false, "guidance beeps off by default")
+    -- The chapter 1 route starts where the full game starts too.
+    local f = io.open(mock.root .. "/data/routes/demo_chapter1.json", "rb")
+    local ch1 = mock.json_decode(f:read("a"))
+    f:close()
+    t.ok(route.matches(ch1, { "NavMesh_Loc4000", "NavMesh_Loc4010", "NavMesh_Loc4011" }), "chapter 1 route in the full game")
+    t.ok(route.matches(ch1, { "AIMap_loc72" }), "and in the demo")
+    t.ok(not route.matches(ch1, { "NavMesh_Loc4300" }), "not in the village")
 end
 
 -- 2026-12-01: GitHub updater. A newer release is announced; the key fetches

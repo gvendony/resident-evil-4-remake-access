@@ -1,15 +1,16 @@
-Fixes from the playtest reports.
+Fixes, tested in the game.
 
 Downloads:
-- RE4Access-Setup-0.1.3.exe: installer. Finds the game in your Steam library and installs REFramework (dinput8.dll) if it is missing.
-- RE4Access-0.1.3.zip: the same files. Extract into the game folder, the one with re4.exe.
+- RE4Access-Setup-0.1.4.exe: installer. Finds the game in your Steam library and installs REFramework (dinput8.dll) if it is missing.
+- RE4Access-0.1.4.zip: the same files. Extract into the game folder, the one with re4.exe.
 - SHA256SUMS.txt: checksums.
 
-If you have 0.1.2, press F11 in the game to update; it installs after you close the game.
+If you have 0.1.2 or later, press F11 in the game to update; it installs after you close the game.
 
 Changes:
-- Grab escape: the knife escape is the attack key (left mouse button or Right Shift), not Space as the mod used to say. The prompt now names the right key, and the automatic grab escape presses Right Shift during a knife escape prompt. The assist also starts on more kinds of grab prompts.
-- Hit cues: a short click when a shot hits an enemy, panned toward it, and a low tone with "Enemy down" when one dies. Turn them off with hit_cues in the settings file.
-- The previous game session's log is kept as reframework\data\re4access_log_previous.txt, so problems can be reported after restarting the game.
+- The chapter 1 path is back in the full game. 0.1.1 limited it to the demo by mistake, which left the start of the full game without any guidance to the first house. N turns toward the path again and F8 walks it.
+- Knife escape: the key is Space after all. Tested in a village fight: with Space alone pressed during a grab, the knife escape happened within two seconds. 0.1.3 announced the attack key instead; the prompt now says Space again. The automatic grab escape presses Space (and Right Shift as a harmless extra).
+
+From 0.1.3: hit cues (a click on a hit, a low tone and "Enemy down" on a kill), and the previous session's log kept as re4access_log_previous.txt.
 
 User guide: [English](https://github.com/gvendony/resident-evil-4-remake-access/blob/main/docs/USER_GUIDE.md), [magyar](https://github.com/gvendony/resident-evil-4-remake-access/blob/main/docs/USER_GUIDE.hu.md).

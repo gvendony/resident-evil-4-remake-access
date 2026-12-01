@@ -100,12 +100,12 @@ function M.ready()
 end
 
 -- Icon tags whose name differs from the command (observed in hint texts).
--- ESCAPE_KNIFE (grab: escape with the knife) is the Shot key: a playtester
--- reported 2026-12-01 that Space (the knife key, as the mod said) did not
--- work and repeated left clicks freed him. Parry is the knife key (Space
--- worked for him).
+-- ESCAPE_KNIFE (grab: escape with the knife) and PARRY are the knife key.
+-- Tested 2026-12-01 in a village fight: with Space alone pressed during a
+-- grab, the knife came out and the grab ended within two seconds. (0.1.3
+-- named the Shot key after a playtester's report; that was wrong.)
 local ALIASES = { evskip = "eventskip", pause = "openmenu", opensubmenu = "opensubmenu",
-    escapeknife = "shot", parry = "meleehold" }
+    escapeknife = "meleehold", parry = "meleehold" }
 
 -- Command id for an icon tag or command name: "QUICK_TURN-FIX" -> QuickTurn.
 function M.command_for(tag)

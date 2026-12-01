@@ -2,7 +2,7 @@
 
 RE4 Access is a screen reader accessibility mod for Resident Evil 4 (the 2023 remake, Steam version). It is made for blind and low-vision players. The mod reads menus, screens and the attache case through your screen reader. It tells you where doors, items and enemies are, and it can walk you to them. Assists that change how the game plays are separate switches, and most of them are off until you turn them on.
 
-This is an early preview (version 0.1.3). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
+This is an early preview (version 0.1.4). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ The mod comes in two forms. Both contain the same files. Close the game before i
 
 ### With the installer (recommended)
 
-1. Run RE4Access-Setup-0.1.3.exe.
+1. Run RE4Access-Setup-0.1.4.exe.
 2. The installer looks for the game in your Steam library. Check the folder it shows; it must be the folder that contains re4.exe. Change it if needed.
 3. Finish the installer and start the game from Steam.
 
@@ -25,7 +25,7 @@ The installer also installs REFramework (the mod loader, dinput8.dll) if it is n
 ### With the zip file
 
 1. Open the game folder. In Steam: right-click Resident Evil 4, then Manage, then Browse local files.
-2. Extract everything from RE4Access-0.1.3.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
+2. Extract everything from RE4Access-0.1.4.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
 3. Start the game.
 
 ### The first start
@@ -81,7 +81,7 @@ Fighting:
 - J: head aim assist on or off (off by default). While you aim, the camera follows the head of the enemy closest to the view.
 - 9: automatic pick-up on or off (on by default). Free items you walk past are picked up and the item screen is closed after its name is read.
 
-Grab escape: when an enemy grabs you, the mod presses the break-free key (Space) for you, and during a knife escape prompt it also presses Right Shift, the game's attack key for the knife escape. This can be turned off in the settings file (qte_auto).
+Grab escape: when an enemy grabs you, the mod presses the break-free key (Space) for you, which also does the knife escape when the game offers it. This can be turned off in the settings file (qte_auto).
 
 Hit cues: a short click when one of your shots hits an enemy (panned toward it), and a low tone with "Enemy down" when an enemy dies. Turn them off with hit_cues in the settings file.
 

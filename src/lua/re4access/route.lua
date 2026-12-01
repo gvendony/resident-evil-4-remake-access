@@ -157,9 +157,11 @@ local WINDOW_BACK, WINDOW_AHEAD, WINDOW_RANGE = 12, 12, 5.0
 local AT_ACTION = 1.5   -- meters: the player is at an action point
 local LEFT_ACTION = 2.5 -- meters: after being at it, this far away = done
 -- A route with "maps" (navigation map names) belongs to those levels only.
--- 2026-12-01: the demo's chapter 1 route (AIMap_loc7x maps) was active in the
--- full game too, and its beeps led a playtester astray ("the path beeps went
--- wrong and I could not go on").
+-- 2026-12-01: the chapter 1 route lists the demo's maps (AIMap_loc7x) and the
+-- full game's (NavMesh_Loc40xx): its start is the same place in both. 0.1.1
+-- listed only the demo's maps, which left the full game's start with no
+-- guidance at all (the user, 2026-12-01: "nothing at the start to aim for to
+-- get into the house").
 function M.matches(r, names)
     if type(r.maps) ~= "table" then return true end
     for _, n in ipairs(names or {}) do
