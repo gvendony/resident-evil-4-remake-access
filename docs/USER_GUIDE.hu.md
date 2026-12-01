@@ -1,0 +1,126 @@
+# RE4 Access – Használati útmutató
+
+Az RE4 Access képernyőolvasós akadálymentesítő mod a Resident Evil 4-hez (a 2023-as remake Steam-es kiadásához), vak és gyengénlátó játékosoknak. A mod a képernyőolvasón keresztül felolvassa a menüket, a képernyőket és az aktatáskát, megmondja, merre vannak az ajtók, a tárgyak és az ellenségek, és oda is tud vezetni. A játékmenetet módosító segítségek külön kapcsolhatók, és többségük alapból ki van kapcsolva.
+
+Ez egy korai előzetes kiadás (0.1-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
+
+## Követelmények
+
+- Resident Evil 4 (2023), Steam-es kiadás, Windows 10 vagy 11 (64 bites).
+- Képernyőolvasó: NVDA ajánlott, a JAWS és a Tolk által támogatott többi olvasó is működik. Képernyőolvasó nélkül a mod a Windows hangjával (SAPI) beszél.
+- Billentyűzet. A mod billentyűzetes játékra készült, a játék alapértelmezett billentyűkiosztásával.
+
+## Telepítés
+
+A modot kétféleképpen lehet telepíteni, mindkettő ugyanazokat a fájlokat tartalmazza. Telepítés előtt zárd be a játékot.
+
+### Telepítővel (ajánlott)
+
+1. Futtasd az RE4Access-Setup-0.1.exe fájlt.
+2. A telepítő megkeresi a játékot a Steam-könyvtárban. Ellenőrizd a megadott mappát: annak kell lennie, amelyikben az re4.exe van. Szükség esetén módosítsd.
+3. Fejezd be a telepítést, és indítsd a játékot a Steamből.
+
+A telepítő a REFramework modbetöltőt (dinput8.dll) is felteszi, ha még nincs a játék mappájában. A már meglévő REFrameworkhöz nem nyúl.
+
+### Zip fájlból
+
+1. Nyisd meg a játék mappáját. A Steamben: jobb gomb a Resident Evil 4-en, Kezelés, Helyi fájlok tallózása.
+2. Csomagold ki az RE4Access-0.1.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
+3. Indítsd el a játékot.
+
+### Az első indítás
+
+Induláskor elhangzik: "RE4 Access loaded". A REFramework az első indításkor megnyitja a saját menüjét, ezt a mod magától bezárja. Ha a játék nem reagál a billentyűzetre, nyomd meg egyszer a REFramework menübillentyűjét (alapból Insert).
+
+A Windows Defender vagy más vírusirtó figyelmeztethet a dinput8.dll miatt, mert a REFramework a játékba töltődve működik. Engedélyezd, ha megbízol a letöltés forrásában.
+
+## Alapok
+
+A mod minden menüben felolvassa a kijelölt elemet, az értékét (csúszka, kapcsoló) és a helyét, például "Subtitles, On, 3 of 12". A leírás rövid szünet után hangzik el. A lista nélküli képernyőket (fényerő, figyelmeztetések, töltőképernyő) megjelenéskor olvassa fel.
+
+Játék közben bemondja a célokat, a feliratokat, a tippeket, a kézben lévő fegyvert, az életerő-figyelmeztetéseket, a közeledő ellenséget, és azt, hogy "Blocked", ha akadálynak mész.
+
+A játék saját billentyűi változatlanok: W A S D mozgás, a nyilak a kamerát forgatják, F vagy Enter a használat, jobb Ctrl vagy jobb egérgomb a fegyver felemelése, jobb Shift vagy bal egérgomb a lövés, R az újratöltés, Szóköz a kés, E a guggolás, Q a gyors megfordulás, Tab vagy I az aktatáska, V vagy M a térkép, Escape vagy P a szünet menü.
+
+## A mod billentyűi
+
+Információ:
+
+- H: életerő és a kézben lévő fegyver lőszere.
+- O: az aktuális cél, és a célpont jelzőjének távolsága és iránya.
+- F1: az aktuális képernyő gombtippjeinek felolvasása.
+- F2: átvezető kihagyása (ha a játék engedi).
+- F4: akadályradar: nyolc irányban mennyire van a legközelebbi akadály.
+- F9: hangteszt: bal, középső és jobb hang.
+- Control: a mod beszédének leállítása.
+
+Tájékozódás:
+
+- F5 és F6: előző és következő közeli célpont (ajtók, tárgyak, objektumok, létrák, dokumentumok) távolsággal és iránnyal.
+- F3: a kiválasztott célpont ismétlése.
+- PageUp és PageDown: célpont-kategória váltása (mind, ajtók, tárgyak stb.).
+- L: célpontok az egész területen vagy csak ebben a szobában.
+- N vagy F7: a kamera a kiválasztott célpont vagy az útvonal felé fordul.
+- F8: automatikus séta a kiválasztott célponthoz; újra megnyomva leáll. Akkor is leáll, ha te magad mozogsz.
+- K: vissza a rögzített útvonal követéséhez.
+- F10: irányjelző sípolás az útvonal következő pontja felé, be és ki.
+- Vessző és Pont: a kamera 45 fokos fordítása balra vagy jobbra.
+- End: a kamera vízszintbe állítása.
+- Home: az egérmutató félretolása, ha egy menü nem reagál.
+
+Listák (amíg nyitva vannak, a nyilakat, az Entert és az Escape-et a lista kapja):
+
+- U: közeli használható dolgok (ajtók, zárak, létrák, karok, tárgyak). Fel és Le nyíl lép, az Enter odavezet, és amikor megjelenik a játék jelzése, elhangzik: "In position: press F". Backspace, Escape vagy U zár be. A záraknál elhangzik, melyik kulcstárgy kell hozzájuk.
+- X: tárgykereső: tárgyak, dokumentumok és megvizsgálható dolgok a környéken. Az Enter odavezet. Escape vagy X zár be.
+- Y: ellenséglista, a legközelebbi elöl. A Szóköz kijelöl, az Enter átadja a kijelölteket a célzássegédnek, a Delete törli a kijelölést, Escape vagy Y zár be.
+
+Harc:
+
+- C: ládacélzás: a kamera a legközelebbi látható faládára fordul; emeld fel a fegyvert, és lődd szét.
+- J: fejcélzás-segéd be és ki (alapból ki). Célzás közben a kamera a nézet közepéhez legközelebbi ellenség fejét követi.
+- 9: automatikus tárgyfelvétel be és ki (alapból be). A szabadon fekvő tárgyakat felveszi, ha elhaladsz mellettük, és a név felolvasása után bezárja a tárgyképernyőt.
+
+Szabadulás megragadásból: ha egy ellenség elkap, a mod nyomja helyetted a kiszabadulás billentyűjét. Ez a beállításfájlban kikapcsolható (qte_auto).
+
+## Aktatáska és dokumentumok
+
+A Tab vagy az I nyitja meg az aktatáskát. A fül neve váltáskor elhangzik (Q és E vált). Az Items fülön a kijelölt tárgy neve, leírása és adatai hangzanak el. A Files fülön a Fel és Le nyíl választ dokumentumot, és a teljes szövege elhangzik; az A és a D lapoz. Az alfüleket a Z és a C váltja (magyar billentyűzeten Y és C). A még meg nem talált bejegyzések neve "Not found yet".
+
+Kulcstárgy használata zárnál: a kulcstárgy-képernyő megmondja, mi kell a zárhoz. A Szóköz használja a kijelölt tárgyat, az Escape visszalép.
+
+## Beállítások
+
+A beállítások a játék mappájában, a reframework\data\re4access_config.json fájlban vannak. Az első indításkor jön létre, és zárt játéknál Jegyzettömbbel szerkeszthető. Minden billentyű itt átállítható; az üres érték ("") kikapcsolja a billentyűt. Hasznos beállítások:
+
+- sound_cues, sound_volume: hangjelzések be/ki és hangerejük (0 és 1 között).
+- read_descriptions: a menüleírások felolvasása.
+- announce_blocked: "Blocked" bemondása akadálynál.
+- enemy_cues: hangjelzés a közeli ellenségekről.
+- qte_auto: automatikus kiszabadulás.
+- auto_pickup, auto_pickup_close: automatikus tárgyfelvétel és a tárgyképernyő bezárása.
+- aim_assist_head: a fejcélzás-segéd (false = ki).
+- mouse_park_auto: az egérmutató félretolása menü megnyitásakor.
+
+A mod naplót ír ide: reframework\data\re4access_log.txt. Hibabejelentéskor kérlek, csatold.
+
+## Eltávolítás
+
+- Telepítős változat: Windows Gépház, Alkalmazások, RE4 Access, Eltávolítás. A REFramework (dinput8.dll) megmarad, mert más modok is használhatják; ha azt is el akarod távolítani, töröld a dinput8.dll fájlt a játék mappájából.
+- Zip-es változat: töröld a játék mappájából a reframework\autorun\re4access_main.lua fájlt, a reframework\autorun\re4access mappát, a reframework\plugins mappából a re4access_speech.dll, Tolk.dll, nvdaControllerClient64.dll és SAAPI64.dll fájlt, valamint a reframework\data mappából a re4access_ kezdetű fájlokat és mappákat. A REFramework eltávolításához töröld a dinput8.dll fájlt és a reframework mappát is.
+
+A Steam "Játékfájlok integritásának ellenőrzése" nem távolítja el a modot, mert a mod csak hozzáad fájlokat, a játékéit nem módosítja.
+
+## Ismert korlátok
+
+- A játék elejétől a falun és az utána következő farmon át tesztelve. A későbbi részeken lehetnek olyan képernyők, amelyeket a mod még nem olvas fel.
+- Az automatikus séta a játék navigációs hálóin keres utat, de lépcsőknél, szűk helyeken és szkriptelt ajtóknál még elakadhat. Ilyenkor nyomd meg újra az F8-at, lépj néhányat magad, és próbáld újra.
+- A célzássegéd közelről és közepes távolságból segít a legtöbbet; a tömeg és a gyors ellenségek továbbra is nehezek.
+- Egy játékfrissítés átnevezheti azt, amit a mod olvas. A mod induláskor ellenőrzi ezt, és szól, ha valami hiányzik.
+- Csak a játék Steam-es kiadásával próbáltuk.
+
+## Készítők és licencek
+
+- RE4 Access: MIT licenc, lásd LICENSE.txt.
+- REFramework (praydog): MIT licenc.
+- Tolk (Davy Kager és társai): LGPL-3.0. NVDA Controller Client: LGPL-2.1.
+- A Resident Evil 4 a Capcom védjegye. Ez a mod nem hivatalos rajongói projekt, és nem tartalmaz játékkódot vagy játékfájlt.

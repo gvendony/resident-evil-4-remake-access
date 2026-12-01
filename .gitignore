@@ -1,0 +1,11 @@
+build/
+out/
+*.obj
+*.pdb
+*.ilk
+*.log
+dumps/
+decompiled/
+third_party/bin/
+third_party/downloads/
+dist/

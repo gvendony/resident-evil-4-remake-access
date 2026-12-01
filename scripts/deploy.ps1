@@ -1,0 +1,50 @@
+# Copies the mod's own files into the game folder. Never touches game files.
+# While the game runs, only Lua scripts are copied and the mod reloads them
+# itself (it watches reframework/data/re4access_reload.txt). The native plugin
+# can only be replaced while the game is closed.
+param(
+    # The full game; the demo is "...\RESIDENT EVIL 4  BIOHAZARD RE4 Chainsaw Demo".
+    [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\RESIDENT EVIL 4  BIOHAZARD RE4",
+    [string]$BuildDir = "$PSScriptRoot\..\build\Release"
+)
+$ErrorActionPreference = "Stop"
+$root = Resolve-Path "$PSScriptRoot\.."
+
+if (-not (Test-Path "$GameDir\dinput8.dll")) {
+    Write-Error "REFramework (dinput8.dll) is not installed in $GameDir"
+}
+
+# Refuse to deploy scripts with syntax errors.
+$luac = "$root\build\luac\luac.exe"
+if (Test-Path $luac) {
+    $scripts = @(Get-Item "$root\src\lua\re4access_main.lua") + @(Get-ChildItem "$root\src\lua\re4access\*.lua")
+    foreach ($f in $scripts) {
+        & $luac -p $f.FullName
+        if ($LASTEXITCODE -ne 0) { Write-Error "Lua syntax error in $($f.Name)" }
+    }
+}
+
+$running = [bool](Get-Process -Name re4demo, re4 -ErrorAction SilentlyContinue)
+$rf = "$GameDir\reframework"
+New-Item -ItemType Directory -Force "$rf\plugins", "$rf\autorun\re4access", "$rf\data", "$rf\data\re4access_routes", "$rf\data\re4access_sounds" | Out-Null
+
+if ($running) {
+    Write-Output "Game is running: copying Lua scripts only (plugin unchanged)."
+} else {
+    Copy-Item "$BuildDir\re4access_speech.dll" "$rf\plugins" -Force
+    foreach ($f in "Tolk.dll", "nvdaControllerClient64.dll", "SAAPI64.dll") {
+        Copy-Item "$root\third_party\tolk\$f" "$rf\plugins" -Force
+    }
+}
+Copy-Item "$root\src\lua\re4access_main.lua" "$rf\autorun" -Force
+Copy-Item "$root\src\lua\re4access\*.lua" "$rf\autorun\re4access" -Force
+Remove-Item "$rf\autorun\re4access_probe.lua" -ErrorAction SilentlyContinue
+# Recorded routes shipped with the mod.
+Copy-Item "$root\data\routes\*.json" "$rf\data\re4access_routes" -Force -ErrorAction SilentlyContinue
+# Navigation meshes exported from the game files (tools/aimap_export).
+New-Item -ItemType Directory -Force "$rf\data\re4access_nav" | Out-Null
+Copy-Item "$root\data\nav\*.json" "$rf\data\re4access_nav" -Force -ErrorAction SilentlyContinue
+
+# Tell a running game to reload the scripts.
+Set-Content -Path "$rf\data\re4access_reload.txt" -Value (Get-Date -Format o) -Encoding ascii
+Write-Output "Deployed RE4 Access to $GameDir"
