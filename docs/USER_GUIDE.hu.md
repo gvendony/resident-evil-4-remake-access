@@ -2,7 +2,7 @@
 
 Az RE4 Access képernyőolvasós akadálymentesítő mod a Resident Evil 4-hez (a 2023-as remake Steam-es kiadásához), vak és gyengénlátó játékosoknak. A mod a képernyőolvasón keresztül felolvassa a menüket, a képernyőket és az aktatáskát, megmondja, merre vannak az ajtók, a tárgyak és az ellenségek, és oda is tud vezetni. A játékmenetet módosító segítségek külön kapcsolhatók, és többségük alapból ki van kapcsolva.
 
-Ez egy korai előzetes kiadás (0.1.1-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
+Ez egy korai előzetes kiadás (0.1.2-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
 
 ## Követelmények
 
@@ -16,7 +16,7 @@ A modot kétféleképpen lehet telepíteni, mindkettő ugyanazokat a fájlokat t
 
 ### Telepítővel (ajánlott)
 
-1. Futtasd az RE4Access-Setup-0.1.1.exe fájlt.
+1. Futtasd az RE4Access-Setup-0.1.2.exe fájlt.
 2. A telepítő megkeresi a játékot a Steam-könyvtárban. Ellenőrizd a megadott mappát: annak kell lennie, amelyikben az re4.exe van. Szükség esetén módosítsd.
 3. Fejezd be a telepítést, és indítsd a játékot a Steamből.
 
@@ -25,7 +25,7 @@ A telepítő a REFramework modbetöltőt (dinput8.dll) is felteszi, ha még ninc
 ### Zip fájlból
 
 1. Nyisd meg a játék mappáját. A Steamben: jobb gomb a Resident Evil 4-en, Kezelés, Helyi fájlok tallózása.
-2. Csomagold ki az RE4Access-0.1.1.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
+2. Csomagold ki az RE4Access-0.1.2.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
 3. Indítsd el a játékot.
 
 ### Az első indítás
@@ -53,6 +53,7 @@ Információ:
 - F4: akadályradar: nyolc irányban mennyire van a legközelebbi akadály.
 - F9: hangteszt: bal, középső és jobb hang.
 - Control: a mod beszédének leállítása.
+- F11: elérhető frissítés letöltése, vagy frissítés keresése.
 
 Tájékozódás:
 
@@ -88,6 +89,12 @@ A Tab vagy az I nyitja meg az aktatáskát. A fül neve váltáskor elhangzik (Q
 
 Kulcstárgy használata zárnál: a kulcstárgy-képernyő megmondja, mi kell a zárhoz. A Szóköz használja a kijelölt tárgyat, az Escape visszalép.
 
+## Frissítések
+
+A játék indulása után körülbelül 20 másodperccel a mod megkérdezi a GitHubot, jelent-e meg újabb verzió. Ha igen, elhangzik: "RE4 Access x.y.z is available". Az F11 letölti. A mod ellenőrzi a letöltést a kiadás ellenőrzőösszegeivel, a telepítő pedig magától lefut, amikor bezárod a játékot; ekkor a Windows engedélyt kér. Az F11 kérésre is megnézi, van-e frissítés.
+
+Az ellenőrzés játékindításonként egy kérést küld a GitHubnak (api.github.com). Kikapcsolható a beállításfájlban: check_updates legyen false.
+
 ## Beállítások
 
 A beállítások a játék mappájában, a reframework\data\re4access_config.json fájlban vannak. Az első indításkor jön létre, és zárt játéknál Jegyzettömbbel szerkeszthető. Minden billentyű itt átállítható; az üres érték ("") kikapcsolja a billentyűt. Hasznos beállítások:
@@ -100,6 +107,7 @@ A beállítások a játék mappájában, a reframework\data\re4access_config.jso
 - auto_pickup, auto_pickup_close: automatikus tárgyfelvétel és a tárgyképernyő bezárása.
 - aim_assist_head: a fejcélzás-segéd (false = ki).
 - mouse_park_auto: az egérmutató félretolása menü megnyitásakor.
+- check_updates, update_key: a frissítés keresése induláskor és a billentyűje.
 
 A mod naplót ír ide: reframework\data\re4access_log.txt. Hibabejelentéskor kérlek, csatold.
 

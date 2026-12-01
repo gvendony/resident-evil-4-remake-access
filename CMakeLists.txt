@@ -12,9 +12,9 @@ list(REMOVE_ITEM LUA_SOURCES
 add_library(lua54 STATIC ${LUA_SOURCES})
 target_include_directories(lua54 PUBLIC "${CMAKE_SOURCE_DIR}/third_party/lua/src")
 
-add_library(re4access_speech SHARED src/plugin/speech_plugin.cpp src/plugin/pathfind.cpp src/plugin/sound.cpp src/plugin/keycapture.cpp)
+add_library(re4access_speech SHARED src/plugin/speech_plugin.cpp src/plugin/pathfind.cpp src/plugin/sound.cpp src/plugin/keycapture.cpp src/plugin/update.cpp)
 target_include_directories(re4access_speech PRIVATE "${CMAKE_SOURCE_DIR}/third_party/reframework/include")
-target_link_libraries(re4access_speech PRIVATE lua54 ole32 user32 xaudio2)
+target_link_libraries(re4access_speech PRIVATE lua54 ole32 user32 xaudio2 winhttp bcrypt crypt32)
 target_compile_definitions(re4access_speech PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
 # Development tools: a stand-alone Lua 5.4 interpreter and compiler for the

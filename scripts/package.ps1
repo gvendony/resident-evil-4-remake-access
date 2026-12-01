@@ -15,6 +15,9 @@ param(
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path "$PSScriptRoot\..").Path
 if (-not $Version) { $Version = (Get-Content "$root\VERSION" -TotalCount 1).Trim() }
+# The updater compares releases with the version the mod reports.
+$luaVersion = [regex]::Match((Get-Content "$root\src\lua\re4access\version.lua" -Raw), 'return "([^"]+)"').Groups[1].Value
+if ($luaVersion -ne $Version) { Write-Error "src\lua\re4access\version.lua says $luaVersion, VERSION says $Version" }
 
 if (-not $SkipCheck) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\check.ps1"

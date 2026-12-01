@@ -2,7 +2,7 @@
 
 RE4 Access is a screen reader accessibility mod for Resident Evil 4 (the 2023 remake, Steam version). It is made for blind and low-vision players. The mod reads menus, screens and the attache case through your screen reader. It tells you where doors, items and enemies are, and it can walk you to them. Assists that change how the game plays are separate switches, and most of them are off until you turn them on.
 
-This is an early preview (version 0.1.1). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
+This is an early preview (version 0.1.2). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ The mod comes in two forms. Both contain the same files. Close the game before i
 
 ### With the installer (recommended)
 
-1. Run RE4Access-Setup-0.1.1.exe.
+1. Run RE4Access-Setup-0.1.2.exe.
 2. The installer looks for the game in your Steam library. Check the folder it shows; it must be the folder that contains re4.exe. Change it if needed.
 3. Finish the installer and start the game from Steam.
 
@@ -25,7 +25,7 @@ The installer also installs REFramework (the mod loader, dinput8.dll) if it is n
 ### With the zip file
 
 1. Open the game folder. In Steam: right-click Resident Evil 4, then Manage, then Browse local files.
-2. Extract everything from RE4Access-0.1.1.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
+2. Extract everything from RE4Access-0.1.2.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
 3. Start the game.
 
 ### The first start
@@ -53,6 +53,7 @@ Information:
 - F4: obstacle radar: how far the nearest obstacle is in eight directions.
 - F9: sound test: left, centre and right tones.
 - Control: stop the mod's speech.
+- F11: download an available update, or check for one.
 
 Finding your way:
 
@@ -88,6 +89,12 @@ Tab or I opens the case. The tab name is read when it changes (Q and E switch ta
 
 Using a key item at a lock: the key item screen says what the lock needs. Space uses the selected item, Escape goes back.
 
+## Updates
+
+About 20 seconds after the game starts, the mod asks GitHub whether a newer version has been released. If there is one, it says "RE4 Access x.y.z is available". Press F11 to download it. The mod checks the download against the release's checksums, and the installer runs by itself after you close the game; Windows asks for permission at that point. F11 also checks for an update on demand.
+
+The check sends one request to GitHub (api.github.com) per game start. To turn it off, set check_updates to false in the settings file.
+
 ## Settings
 
 Settings are in the game folder, in reframework\data\re4access_config.json. The file is created at the first start and can be edited with Notepad while the game is closed. Every key can be changed there; an empty value ("") turns a key off. Useful settings:
@@ -100,6 +107,7 @@ Settings are in the game folder, in reframework\data\re4access_config.json. The 
 - auto_pickup, auto_pickup_close: automatic pick-up and closing the item screen.
 - aim_assist_head: the head aim assist (false = off).
 - mouse_park_auto: move the mouse pointer aside when a menu opens.
+- check_updates, update_key: the update check at start and its key.
 
 The mod writes a log to reframework\data\re4access_log.txt. Please attach it when you report a problem.
 

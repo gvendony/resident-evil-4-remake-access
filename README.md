@@ -4,7 +4,7 @@ A screen reader accessibility mod for Resident Evil 4 (2023 remake, Steam), for 
 
 The mod reads menus, screens, subtitles, objectives and the attache case through NVDA, JAWS or other screen readers (Windows SAPI as a fallback). It announces nearby doors, items and enemies with distance and direction, plays positional sound cues, and can walk the player to a chosen target along the game's navigation meshes. Assists that change the rules (head aim assist) are separate switches and are off by default.
 
-Status: early preview, version 0.1.1. Played blind from the start of the game through the village and the farm after it.
+Status: early preview, version 0.1.2. Played blind from the start of the game through the village and the farm after it.
 
 ## Download and install
 

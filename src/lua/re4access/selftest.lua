@@ -31,7 +31,7 @@ local FIELDS = {
     { "chainsaw.DropItemContext", "_SaveCur" }, { "chainsaw.DropItemContext", "_SaveInit" },
 }
 local SINGLETONS = { "chainsaw.CharacterManager", "chainsaw.LevelMapDataManager", "chainsaw.FileManager", "chainsaw.ItemManager" }
-local NATIVE = { "speak", "is_foreground", "mouse_move", "mouse_button", "key_event", "capture_keys", "poll_keys", "capture_info" }
+local NATIVE = { "speak", "is_foreground", "mouse_move", "mouse_button", "key_event", "capture_keys", "poll_keys", "capture_info", "update_fetch", "update_poll", "update_launch" }
 
 local function has_method(td, name)
     local t = td

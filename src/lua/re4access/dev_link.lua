@@ -6,7 +6,7 @@
 --   last line: "# <timestamp>" so that repeated messages count as new
 -- Messages are spoken only while the game has focus; one that arrives while
 -- it does not is spoken when the game comes back to the front.
--- Repeat key (config dev_link_repeat_key, default F11): the last message again.
+-- Repeat key (config dev_link_repeat_key, default F12; F11 is the update key): the last message again.
 -- Only loaded with config debug_probe on.
 local log = require("re4access.log")
 local config = require("re4access.config")
@@ -60,7 +60,7 @@ function M.on_frame()
         pending = nil
     end
 
-    local vk = KEYS[config.get("dev_link_repeat_key") or "F11"]
+    local vk = KEYS[config.get("dev_link_repeat_key") or "F12"]
     if vk then
         local down = reframework:is_key_down(vk)
         if down and not was_down and fg then

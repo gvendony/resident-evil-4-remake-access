@@ -174,6 +174,9 @@ function M.install()
         capture_keys = function(keys) M.captured = keys M.capture_queue = {} end,
         poll_keys = function() local q = M.capture_queue M.capture_queue = {} return q end,
         capture_info = function() return { hooked = true, error = 0, events = 0, swallowed = 0 } end,
+        update_fetch = function() return false end,
+        update_poll = function() return nil end,
+        update_launch = function() return false end,
         play_tone = function() end,
     }
     local real_clock = os.clock

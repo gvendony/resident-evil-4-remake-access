@@ -36,6 +36,7 @@ void pathfind_init(const REFrameworkPluginInitializeParam* param);
 void pathfind_register(lua_State* L);
 void sound_register(lua_State* L);
 void keycapture_register(lua_State* L);
+void update_register(lua_State* L);
 void sound_set_dir(const std::wstring& dir);
 
 namespace {
@@ -378,6 +379,7 @@ void on_lua_state_created(lua_State* L) {
     pathfind_register(L);
     sound_register(L);
     keycapture_register(L);
+    update_register(L);
     lua_setglobal(L, "re4access_speech");
     g_fn->unlock_lua();
 }

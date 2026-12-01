@@ -31,6 +31,7 @@ local list = {
     "re4access.cutscene",
     "re4access.keybind_report",
     "re4access.selftest",
+    "re4access.updater",
 }
 if config.get("debug_probe") then
     list[#list + 1] = "re4access.gui_probe"

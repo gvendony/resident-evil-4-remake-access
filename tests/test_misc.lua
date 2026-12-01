@@ -369,4 +369,58 @@ function S.routes_stay_on_their_own_levels(t)
     t.eq(require("re4access.config").get("route_tone"), false, "guidance beeps off by default")
 end
 
+-- 2026-12-01: GitHub updater. A newer release is announced; the key fetches
+-- the checksums and the installer, checks its hash and hands it over.
+function S.updater_finds_downloads_verifies_and_launches(t)
+    local up = require("re4access.updater")
+    t.ok(up.newer("0.1.10", "0.1.9"), "numeric compare")
+    t.ok(not up.newer("0.1", "0.1.0"), "0.1 equals 0.1.0")
+    t.ok(up.newer("0.2", "0.1.1"), "minor")
+    t.eq(up.checksum_of("ab12  RE4Access-0.2.zip\r\nCD34  RE4Access-Setup-0.2.exe\r\n", "RE4Access-Setup-0.2.exe"), "CD34", "checksum line")
+
+    local fetched, launched, results = {}, nil, {}
+    local n = re4access_speech
+    n.update_fetch = function(url, file) fetched[#fetched + 1] = { url, file } return true end
+    n.update_poll = function() return table.remove(results, 1) end
+    n.update_launch = function(path) launched = path return true end
+    package.loaded["re4access.updater"] = nil
+    up = require("re4access.updater")
+    local v = up.VERSION
+    local newer = "9.9.9"
+    local body = '{"tag_name": "v' .. newer .. '", "assets": [' ..
+        '{"browser_download_url": "https://github.com/x/releases/download/v9.9.9/RE4Access-9.9.9.zip"},' ..
+        '{"browser_download_url": "https://github.com/x/releases/download/v9.9.9/RE4Access-Setup-9.9.9.exe"},' ..
+        '{"browser_download_url": "https://github.com/x/releases/download/v9.9.9/SHA256SUMS.txt"}]}'
+
+    mock.time = 0
+    up.on_frame()
+    t.eq(#fetched, 0, "waits after loading")
+    mock.time = 30
+    up.on_frame()
+    t.eq(#fetched, 1, "checks the latest release")
+    t.contains(fetched[1][1], "/releases/latest", "GitHub API")
+    results[1] = { ok = true, status = 200, body = body }
+    up.on_frame()
+    t.contains(mock.take_said(), "RE4 Access 9.9.9 is available", "announced")
+
+    mock.keys[0x7A] = true up.on_frame() mock.keys[0x7A] = nil up.on_frame()
+    t.contains(fetched[2][1], "SHA256SUMS.txt", "checksums first")
+    results[1] = { ok = true, status = 200, body = "AAAA  RE4Access-9.9.9.zip\nBEEF  RE4Access-Setup-9.9.9.exe\n" }
+    up.on_frame()
+    t.eq(fetched[3][2], "RE4Access-Setup-9.9.9.exe", "installer saved under its name")
+    results[1] = { ok = true, status = 200, path = "C:/Temp/RE4Access/RE4Access-Setup-9.9.9.exe", sha256 = "DEAD" }
+    up.on_frame()
+    t.eq(launched, nil, "a wrong checksum is not launched")
+    t.contains(mock.take_said(), "does not match", "says so")
+
+    -- Up to date: a manual check says it.
+    package.loaded["re4access.updater"] = nil
+    up = require("re4access.updater")
+    fetched = {}
+    mock.keys[0x7A] = true up.on_frame() mock.keys[0x7A] = nil
+    results[1] = { ok = true, status = 200, body = '{"tag_name": "v' .. v .. '"}' }
+    up.on_frame()
+    t.contains(mock.take_said(), "is up to date", "up to date")
+end
+
 return S
