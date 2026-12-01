@@ -1,6 +1,12 @@
 -- Simple file log in reframework/data/re4access_log.txt, plus REFramework's log.
 local M = {}
 local path = "re4access_log.txt"
+-- The previous game session's log is kept as re4access_log_previous.txt
+-- (2026-12-01: a playtester restarted the game and lost the log of a problem).
+if RE4ACCESS_LOG_BUFFER == nil and fs and fs.read then
+    local ok, old = pcall(fs.read, path)
+    if ok and type(old) == "string" and #old > 0 then pcall(fs.write, "re4access_log_previous.txt", old) end
+end
 -- Kept in a global so a hot reload of this module does not wipe the log.
 RE4ACCESS_LOG_BUFFER = RE4ACCESS_LOG_BUFFER or {}
 local buffer = RE4ACCESS_LOG_BUFFER

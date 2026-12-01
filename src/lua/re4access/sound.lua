@@ -22,6 +22,8 @@ M.CUES = {
     path        = { wave = "sine",  freq = 880,  ms = 70 },
     off_path    = { wave = "sine",  freq = 440,  ms = 90 },
     action      = { wave = "sine",  freq = 990,  ms = 200 },
+    hit         = { wave = "square", freq = 1200, ms = 45 },
+    kill        = { wave = "sine",  freq = 520,  ms = 260 },
 }
 
 local function native()

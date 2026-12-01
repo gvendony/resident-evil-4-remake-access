@@ -423,4 +423,49 @@ function S.updater_finds_downloads_verifies_and_launches(t)
     t.contains(mock.take_said(), "is up to date", "up to date")
 end
 
+-- 2026-12-01, a playtester: the knife escape took left clicks (Shot).
+function S.grab_assist_uses_shot_for_a_knife_escape(t)
+    package.loaded["re4access.qte"] = nil
+    local q = require("re4access.qte")
+    mock.time = 10
+    RE4ACCESS_ICONS = { ESCAPE_KNIFE = 9.8 }
+    for _ = 1, 12 do q.on_frame() end
+    t.contains(mock.take_said(), "Grabbed, breaking free", "the knife prompt alone starts the assist")
+    local shifts = 0
+    for _, c in ipairs(mock.native_calls) do if c[1] == "key_event" and c[2] == 0xA1 and c[3] then shifts = shifts + 1 end end
+    t.ok(shifts >= 2, "Right Shift pressed repeatedly: " .. shifts)
+    mock.time = 20
+    mock.native_calls = {}
+    for _ = 1, 12 do q.on_frame() end
+    local last_shift
+    for _, c in ipairs(mock.native_calls) do if c[1] == "key_event" and c[2] == 0xA1 then last_shift = c[3] end end
+    t.ok(last_shift ~= true, "Right Shift let go after the prompt")
+    RE4ACCESS_ICONS = nil
+end
+
+-- 2026-12-01, a playtester asked for a hit indicator.
+function S.hits_and_kills_are_heard(t)
+    local en = mock.obj({ methods = { get_Position = mock.vec(0, 0, 5) } })
+    local hpv = 100
+    en.methods.get_HitPoint = function() return mock.obj({ methods = { get_CurrentHitPoint = function() return hpv end } }) end
+    mock.singletons["chainsaw.CharacterManager"] = mock.obj({ methods = {
+        get_EnemyContextList = function() return mock.list({ en }) end,
+        ["getPlayerContextRef()"] = mock.obj({ methods = { get_Position = mock.vec(0, 0, 0) } }),
+    } })
+    package.loaded["re4access.enemies"] = nil
+    local e = require("re4access.enemies")
+    local played = {}
+    package.loaded["re4access.sound"].play = function(cue) played[#played + 1] = cue end
+    e.check_hits({ x = 0, y = 0, z = 0 }, 0)
+    hpv = 60
+    e.check_hits({ x = 0, y = 0, z = 0 }, 0)
+    t.eq(played[1], "hit", "hit cue")
+    hpv = 0
+    e.check_hits({ x = 0, y = 0, z = 0 }, 0)
+    t.eq(played[2], "kill", "kill cue")
+    t.contains(mock.take_said(), "Enemy down", "said")
+    package.loaded["re4access.sound"] = nil
+    package.loaded["re4access.enemies"] = nil
+end
+
 return S

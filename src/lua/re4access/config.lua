@@ -34,6 +34,7 @@ local defaults = {
     sound_cues = true,          -- play sound cues (navigation, obstacles, enemies)
     sound_volume = 0.8,         -- master volume of the cues, 0..1
     sound_test_key = "F9",      -- plays left, centre and right test tones
+    hit_cues = true,            -- a click when an enemy is hit, a low tone and "Enemy down" when one dies
     close_reframework_menu = true, -- close REFramework's overlay if it is open after start
     check_updates = true,       -- look for a newer release on GitHub when the game starts
     update_key = "F11",         -- downloads an available update (or checks again)

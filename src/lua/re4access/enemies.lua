@@ -120,7 +120,54 @@ local function wrap(a)
     return a
 end
 
+-- Hit cues (config hit_cues, default on; asked for by a playtester
+-- 2026-12-01: "no hit indicator, an optional sound that tells whether I hit"):
+-- a short click, panned toward the enemy, when its hit points drop, and a
+-- low tone with "Enemy down" when they reach 0.
+local HIT_INTERVAL = 0.05
+local next_hit_check = 0
+local hp_seen = {}
+
+function M.check_hits(pl, vy)
+    local ok, list = pcall(function() return cm():call("get_EnemyContextList") end)
+    if not ok or list == nil then return end
+    local now_seen = {}
+    for i = 0, (list:call("get_Count") or 0) - 1 do
+        local ctx = list:call("get_Item", i)
+        local hp = ctx and hp_of(ctx)
+        if hp then
+            local key = tostring(ctx)
+            now_seen[key] = hp
+            local before = hp_seen[key]
+            if before and hp < before then
+                local pan = 0
+                local okp, p = pcall(ctx.call, ctx, "get_Position")
+                if okp and p and pl and vy then
+                    local a = wrap(vy - math.deg(math.atan(p.x - pl.x, p.z - pl.z)))
+                    pan = math.max(-1, math.min(1, a / 90))
+                end
+                if hp <= 0 then
+                    sound.play("kill", { pan = pan, volume = 0.7 })
+                    speech.say("Enemy down", false)
+                    log.info("enemy down")
+                else
+                    sound.play("hit", { pan = pan, volume = 0.6 })
+                end
+            end
+        end
+    end
+    hp_seen = now_seen
+end
+
 function M.on_frame()
+    if config.get("hit_cues") ~= false and clock.now() >= next_hit_check then
+        next_hit_check = clock.now() + HIT_INTERVAL
+        pcall(function()
+            local pl = cm():call("getPlayerContextRef()"):call("get_Position")
+            local okv, vy = pcall(view_yaw)
+            M.check_hits(pl and { x = pl.x, y = pl.y, z = pl.z }, okv and vy or nil)
+        end)
+    end
     pcall(function()
         local pl = cm():call("getPlayerContextRef()"):call("get_Position")
         if pl then update_los(pl) end
