@@ -92,9 +92,14 @@ local function confirm()
         if e then chosen = { e.ctx } end
     end
     close(nil)
-    aim.set_queue(chosen)
+    -- N leads to the first enemy along the way (sneaking up on it), like any target;
+    -- the aim assist then waits until the weapon is raised before it turns the view.
+    local pt = chosen[1] and orientation.enemy_point(chosen[1])
+    aim.set_queue(chosen, pt ~= nil)
+    if pt then orientation.set_target(pt) end
     if #chosen == 1 then
-        speech.say("Target set. Turning to it. Aim to follow its head", true)
+        speech.say(pt and "Target set. N leads you to it, for sneaking up. Aim to follow its head"
+            or "Target set. Turning to it. Aim to follow its head", true)
     else
         speech.say(string.format("%d targets set, in the order chosen. Turning to the first. Aim to follow its head", #chosen), true)
     end

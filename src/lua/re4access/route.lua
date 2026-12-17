@@ -283,6 +283,16 @@ end
 local last_face = nil  -- { i, t }: the action X last said "Here" for
 
 -- X key: turn toward the next route point and say what comes next.
+-- Bearing (degrees, positive = right) and distance to the next route point, for the
+-- held navigation key. nil when no route is active.
+function M.next_bearing()
+    local p = player_pos()
+    if p == nil or active == nil then return nil end
+    local q = active.route.points[next_index(p)]
+    if q == nil then return nil end
+    return bearing(p, q), dist2d(p, q)
+end
+
 function M.face(camera)
     local p = player_pos()
     if p == nil or active == nil then return false end

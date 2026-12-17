@@ -30,16 +30,30 @@ local defaults = {
     radar_key = "F4",           -- obstacle distances in eight directions
     autowalk_key = "F8",        -- walk to the selected target (assist); again to stop
     route_tone = false,         -- guidance beeps toward the next point of a recorded route (off: 2026-12-01, a playtester was led astray)
-    route_tone_key = "F10",     -- toggles the guidance beeps
+    route_tone_key = "",        -- toggles the guidance beeps (now in the settings menu)
     sound_cues = true,          -- play sound cues (navigation, obstacles, enemies)
     sound_volume = 0.8,         -- master volume of the cues, 0..1
-    sound_test_key = "F9",      -- plays left, centre and right test tones
+    sound_test_key = "",        -- plays left, centre and right test tones (now in the settings menu)
+    enemy_cue_volume = 0.5,     -- level of the enemy tones, 0..1 (only the 3 nearest sound)
     hit_cues = true,            -- a click when an enemy is hit, a low tone and "Enemy down" when one dies
     close_reframework_menu = true, -- close REFramework's overlay if it is open after start
     check_updates = true,       -- look for a newer release on GitHub when the game starts
-    update_key = "F11",         -- downloads an available update (or checks again)
+    update_key = "",            -- downloads an available update (now in the settings menu)
     reframework_menu_key = 110,    -- virtual key of REFramework's menu (re2_fw_config MenuKey_V2)
+    settings_key = "Backspace",    -- opens the settings menu (gameplay only); "" disables
+    settings_version = 2,          -- 2: sound test, path tone, update and aim keys moved into the menu
+    -- Settings that used to be read by the code only (defaults as the code assumed them):
+    enemy_cues = true, qte_auto = true, announce_weapon = true, health_warnings = true,
+    auto_pickup = true, auto_pickup_close = true, autowalk_run = true,
+    aim_assist_head = false, target_scope = "room", tracker_range = 80,
+    -- Keys given up on 2026-12-02 (the settings menu does these now); "" = unbound.
+    aim_assist_key = "", auto_pickup_key = "",
+    beacon_cues = true, beacon_range = 10, beacon_volume = 0.6,
+    beacon_items = true, beacon_doors = true, beacon_ladders = true, beacon_crates = true, beacon_boxes = true,
+    nav_tone = true, nav_hold = true,    -- navigation key (N): direction tone, hold to follow
+    wall_cues = true, wall_cue_range = 2.0, wall_cue_volume = 0.6,   -- wall sounds (walls.lua)
 }
+local FREED_KEYS = { "sound_test_key", "route_tone_key", "update_key", "aim_assist_key", "auto_pickup_key" }
 
 local values = {}
 for k, v in pairs(defaults) do values[k] = v end
@@ -47,6 +61,11 @@ for k, v in pairs(defaults) do values[k] = v end
 local loaded = json.load_file(path)
 if type(loaded) == "table" then
     for k, v in pairs(loaded) do values[k] = v end
+    -- Files written before settings_version 2 hold the old key defaults (F9, F10, F11).
+    if (tonumber(loaded.settings_version) or 1) < 2 then
+        for _, k in ipairs(FREED_KEYS) do values[k] = "" end
+        values.settings_version = 2
+    end
 end
 json.dump_file(path, values)
 

@@ -40,6 +40,7 @@ local function box_pos(box)
     return { x = p.x, y = p.y + 0.3, z = p.z }  -- a little above its base
 end
 
+function M.find_boxes(p) return M._find_boxes(p) end
 local function find_boxes(p)
     local scene = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"),
         sdk.find_type_definition("via.SceneManager"), "get_CurrentScene()")
@@ -76,6 +77,7 @@ local function entry(box)
     }
 end
 
+M._find_boxes = find_boxes
 local choose   -- below
 
 -- Start one ray per box; choose() runs when they are all back. Without rays
@@ -148,10 +150,28 @@ choose = function(p, boxes)
         end
         if found then first = b break end
     end
-    local queue = {}
+    -- The box chosen as `first` (the one holding the item whose beacon sounds)
+    -- leads the queue; the others follow nearest to it first. Before, the queue
+    -- followed the player's distance, so the camera turned to a neighbouring box
+    -- (2026-12-05: "aims much further right than the beacon").
+    local stack = {}
     for _, b in ipairs(boxes) do
         local dx, dz = b.pos.x - first.pos.x, b.pos.z - first.pos.z
-        if dx * dx + dz * dz <= STACK * STACK then queue[#queue + 1] = entry(b.box) end
+        local dd = dx * dx + dz * dz
+        if dd <= STACK * STACK then stack[#stack + 1] = { b = b, dd = dd } end
+    end
+    table.sort(stack, function(a, c) return a.dd < c.dd end)
+    local queue = {}
+    for _, e in ipairs(stack) do queue[#queue + 1] = entry(e.b.box) end
+    for i, e in ipairs(stack) do
+        if i <= 6 then
+            local okv, vy = pcall(function() return require("re4access.orientation").where(e.b.pos) end)
+            log.info(string.format("box aim: #%d at (%.2f, %.2f, %.2f), %.1f m from the player, %.1f m from the first%s",
+                i, e.b.pos.x, e.b.pos.y, e.b.pos.z, e.b.d, math.sqrt(e.dd), okv and "" or ""))
+        end
+    end
+    for _, h in ipairs(holders) do
+        log.info(string.format("box aim: item box point (%.2f, %.2f, %.2f)", h.x, h.y, h.z))
     end
     aim.set_queue(queue)
     local d, words = orientation.where(first.pos)

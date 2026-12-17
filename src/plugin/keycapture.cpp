@@ -29,6 +29,10 @@ std::atomic<bool> g_hooked{false};
 std::atomic<DWORD> g_hook_error{0};
 std::atomic<long> g_events{0};       // key events the hook saw
 std::atomic<long> g_swallowed{0};    // of those, taken from the game
+// Keys the user holds on the keyboard, not the mod's own SendInput presses:
+// auto-walk holds W itself, so reframework's is_key_down(W) cannot tell
+// when the user presses W to take over (2026-12-01: auto-walk kept going).
+std::atomic<bool> g_physical[256];
 
 bool foreground_is_us() {
     HWND fg = GetForegroundWindow();
@@ -43,6 +47,9 @@ LRESULT CALLBACK hook_proc(int code, WPARAM wp, LPARAM lp) {
         ++g_events;
         // Keys the mod itself sends (SendInput) are injected: never swallowed.
         if (!(k->flags & LLKHF_INJECTED)) {
+            if (k->vkCode < 256) {
+                g_physical[k->vkCode] = (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN);
+            }
             std::lock_guard lk{g_mx};
             if (!g_keys.empty() && g_keys.count(k->vkCode) && foreground_is_us()) {
                 if (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN) g_queue.push_back(k->vkCode);
@@ -100,6 +107,15 @@ int l_poll_keys(lua_State* L) {
     return 1;
 }
 
+// physical_key_down(vk) -> true while the user holds the key (keys the mod
+// sends do not count). The first call starts the hook; until it runs, false.
+int l_physical_key_down(lua_State* L) {
+    const lua_Integer vk = luaL_checkinteger(L, 1);
+    if (!g_started.exchange(true)) std::thread(hook_thread).detach();
+    lua_pushboolean(L, vk >= 0 && vk < 256 && g_physical[vk] ? 1 : 0);
+    return 1;
+}
+
 // capture_info() -> { hooked, error, events, swallowed }
 int l_capture_info(lua_State* L) {
     lua_createtable(L, 0, 4);
@@ -119,4 +135,6 @@ void keycapture_register(lua_State* L) {
     lua_setfield(L, -2, "poll_keys");
     lua_pushcfunction(L, l_capture_info);
     lua_setfield(L, -2, "capture_info");
+    lua_pushcfunction(L, l_physical_key_down);
+    lua_setfield(L, -2, "physical_key_down");
 }

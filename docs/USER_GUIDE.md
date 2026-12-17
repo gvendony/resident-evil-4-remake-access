@@ -2,7 +2,7 @@
 
 RE4 Access is a screen reader accessibility mod for Resident Evil 4 (the 2023 remake, Steam version). It is made for blind and low-vision players. The mod reads menus, screens and the attache case through your screen reader. It tells you where doors, items and enemies are, and it can walk you to them. Assists that change how the game plays are separate switches, and most of them are off until you turn them on.
 
-This is an early preview (version 0.1.4). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
+This is an early preview (version 0.1.5). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ The mod comes in two forms. Both contain the same files. Close the game before i
 
 ### With the installer (recommended)
 
-1. Run RE4Access-Setup-0.1.4.exe.
+1. Run RE4Access-Setup-0.1.5.exe.
 2. The installer looks for the game in your Steam library. Check the folder it shows; it must be the folder that contains re4.exe. Change it if needed.
 3. Finish the installer and start the game from Steam.
 
@@ -25,7 +25,7 @@ The installer also installs REFramework (the mod loader, dinput8.dll) if it is n
 ### With the zip file
 
 1. Open the game folder. In Steam: right-click Resident Evil 4, then Manage, then Browse local files.
-2. Extract everything from RE4Access-0.1.4.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
+2. Extract everything from RE4Access-0.1.5.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
 3. Start the game.
 
 ### The first start
@@ -51,9 +51,8 @@ Information:
 - F1: read the button hints of the current screen.
 - F2: skip a cutscene (when the game allows it).
 - F4: obstacle radar: how far the nearest obstacle is in eight directions.
-- F9: sound test: left, centre and right tones.
 - Control: stop the mod's speech.
-- F11: download an available update, or check for one.
+- Backspace (in gameplay): the settings menu, see below.
 
 Finding your way:
 
@@ -61,10 +60,9 @@ Finding your way:
 - F3: repeat the selected target.
 - PageUp and PageDown: change the target category (all, doors, items and so on).
 - L: targets in the whole area or in this room only.
-- N or F7: turn the camera toward the selected target or the path.
+- N or F7: navigation assistance. Press once: the camera turns toward the next point of the way, a tone sounds from that direction, and the distance is said. With no target chosen it leads to the game's objective. Hold it: the camera keeps following the way, and the tone rises and settles in the centre as you face it. Let go to stop.
 - F8: walk to the selected target automatically; press again to stop. Walking also stops when you move yourself.
 - K: go back to following the recorded path.
-- F10: guidance beeps toward the next point of the path on or off.
 - Comma and Period: turn the camera 45 degrees left or right.
 - End: level the camera (look straight ahead).
 - Home: move the mouse pointer out of the way if a menu stops responding.
@@ -73,17 +71,28 @@ Lists (each list takes the arrow keys, Enter and Escape while it is open):
 
 - U: things to use nearby (doors, locks, ladders, levers, items). Up and Down move, Enter walks you there and says "In position: press F" when the game's prompt shows. Backspace, Escape or U closes. Locks say which key item they need.
 - X: item tracker: items, documents and examinable objects around. Enter walks you to the selected one. Escape or X closes.
-- Y: enemy list, nearest first. Space selects enemies, Enter hands them to the aim assist, Delete clears the selection, Escape or Y closes.
+- Y: enemy list, nearest first. Space selects enemies, Enter hands them to the aim assist and makes the first one the target of N, so you can sneak up on it, Delete clears the selection, Escape or Y closes.
 
 Fighting:
 
 - C: box aim: the camera turns to the nearest wooden crate in sight; raise the weapon and shoot it open.
-- J: head aim assist on or off (off by default). While you aim, the camera follows the head of the enemy closest to the view.
-- 9: automatic pick-up on or off (on by default). Free items you walk past are picked up and the item screen is closed after its name is read.
+- Head aim assist and automatic pick-up are switched in the settings menu: with the assist on, the camera follows the head of the enemy closest to the view while you aim; with automatic pick-up on, free items you walk past are picked up and the item screen is closed after its name is read.
 
 Grab escape: when an enemy grabs you, the mod presses the break-free key (Space) for you, which also does the knife escape when the game offers it. This can be turned off in the settings file (qte_auto).
 
 Hit cues: a short click when one of your shots hits an enemy (panned toward it), and a low tone with "Enemy down" when an enemy dies. Turn them off with hit_cues in the settings file.
+
+## Sounds around you
+
+These sounds play in gameplay, from the side the thing is on. To learn them by ear, open the settings menu and run Sound test.
+
+Beacons: every two seconds the nearest key item, item, door, ladder and item hidden in a box within 10 metres each have their own sound, at most three at a time. Things behind you are quieter. Things on another floor are silent.
+
+Breakable boxes: a sharp click comes from the nearest unbroken wooden box, several times a second. A higher click means the box is above the crosshair, a lower one means it is below. The clicks speed up as you get closer to aiming at it and are fastest when you are on target.
+
+Walls: while you move, a tone warns of a wall in your way, higher and faster the closer it is. A soft click marks a wall right beside you, and a thud means you are pressing into a wall.
+
+Each of these can be turned off, and its volume and distance changed, in the Sounds category of the settings menu.
 
 ## The attache case and files
 
@@ -93,18 +102,30 @@ Using a key item at a lock: the key item screen says what the lock needs. Space 
 
 ## Updates
 
-About 20 seconds after the game starts, the mod asks GitHub whether a newer version has been released. If there is one, it says "RE4 Access x.y.z is available". Press F11 to download it. The mod checks the download against the release's checksums, and the installer runs by itself after you close the game; Windows asks for permission at that point. F11 also checks for an update on demand.
+About 20 seconds after the game starts, the mod asks GitHub whether a newer version has been released. If there is one, it says "RE4 Access x.y.z is available". Open the settings menu and choose Update now to download it. The mod checks the download against the release's checksums, and the installer runs by itself after you close the game; Windows asks for permission at that point. Update now also checks for an update on demand.
 
 The check sends one request to GitHub (api.github.com) per game start. To turn it off, set check_updates to false in the settings file.
 
-## Settings
+## Settings menu
+
+Press Backspace during gameplay (not in a list, the attache case or an item view) to open the settings menu. It reads each setting as its name, its value, an explanation of what it does, and its place ("3 of 9").
+
+- Up and Down: previous and next setting.
+- Page Up and Page Down: previous and next category: Sounds, Speech, Navigation, Fighting, Other.
+- Left and Right change the value; Enter and Space do too. Switches go on and off, numbers go up and down in steps, choices go through their options. Actions, such as Sound test and Update now, run with Enter.
+- Home and End: first and last setting of the category.
+- Backspace closes the menu. Escape also closes it, but the game opens its pause menu on that key. Changes are saved at once.
+
+The sound test, the path tone, the update and the aim and pick-up switches used to have keys (F9, F10, F11, J, 9). They are in the menu now, and those keys are free. A key can still be bound again in the settings file.
+
+## Settings file
 
 Settings are in the game folder, in reframework\data\re4access_config.json. The file is created at the first start and can be edited with Notepad while the game is closed. Every key can be changed there; an empty value ("") turns a key off. Useful settings:
 
 - sound_cues, sound_volume: sound cues on or off, and their volume (0 to 1).
 - read_descriptions: read menu descriptions after the entry.
 - announce_blocked: say "Blocked" when walking into an obstacle.
-- enemy_cues: tones for nearby enemies.
+- enemy_cues, enemy_cue_volume: tones for nearby enemies (the three nearest, one after another) and their level (0 to 1).
 - hit_cues: hit and kill cues.
 - qte_auto: automatic grab escape.
 - auto_pickup, auto_pickup_close: automatic pick-up and closing the item screen.

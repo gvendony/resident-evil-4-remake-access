@@ -408,9 +408,11 @@ function S.updater_finds_downloads_verifies_and_launches(t)
     t.contains(fetched[1][1], "/releases/latest", "GitHub API")
     results[1] = { ok = true, status = 200, body = body }
     up.on_frame()
-    t.contains(mock.take_said(), "RE4 Access 9.9.9 is available", "announced")
+    local said = mock.take_said()
+    t.contains(said, "RE4 Access 9.9.9 is available", "announced")
+    t.contains(said, "settings menu and choose Update now", "says how, the key is unbound by default")
 
-    mock.keys[0x7A] = true up.on_frame() mock.keys[0x7A] = nil up.on_frame()
+    up.on_key()   -- what the menu's Update now does
     t.contains(fetched[2][1], "SHA256SUMS.txt", "checksums first")
     results[1] = { ok = true, status = 200, body = "AAAA  RE4Access-9.9.9.zip\nBEEF  RE4Access-Setup-9.9.9.exe\n" }
     up.on_frame()
@@ -424,7 +426,7 @@ function S.updater_finds_downloads_verifies_and_launches(t)
     package.loaded["re4access.updater"] = nil
     up = require("re4access.updater")
     fetched = {}
-    mock.keys[0x7A] = true up.on_frame() mock.keys[0x7A] = nil
+    up.on_key()
     results[1] = { ok = true, status = 200, body = '{"tag_name": "v' .. v .. '"}' }
     up.on_frame()
     t.contains(mock.take_said(), "is up to date", "up to date")
@@ -473,6 +475,38 @@ function S.hits_and_kills_are_heard(t)
     t.contains(mock.take_said(), "Enemy down", "said")
     package.loaded["re4access.sound"] = nil
     package.loaded["re4access.enemies"] = nil
+end
+
+-- 2026-12-01: a dozen enemy tones at once made Windows turn the whole mix down.
+function S.enemy_cues_are_few_and_staggered(t)
+    package.loaded["re4access.enemies"] = nil
+    local e = require("re4access.enemies")
+    local near = {}
+    for i = 6, 1, -1 do near[#near + 1] = { d = i * 2, dx = 0, dz = i * 2 } end
+    local plan = e.cue_plan(near, 0, 0.5)
+    t.eq(#plan, 3, "three nearest only")
+    t.eq(plan[1].delay, 0, "the nearest at once")
+    t.ok(plan[2].delay > 0 and plan[3].delay > plan[2].delay, "the others one after another")
+    t.ok(plan[1].opts.volume <= 0.5 and plan[1].opts.volume > plan[3].opts.volume, "quieter, nearest loudest")
+    package.loaded["re4access.enemies"] = nil
+end
+
+-- 2026-12-01: auto-walk holds W itself, so a W the user pressed to take over
+-- went unnoticed and Leon kept running. The plugin tells the user's keys
+-- apart (physical_key_down).
+function S.autowalk_stops_when_the_user_presses_w_or_shift(t)
+    local aw = require("re4access.autowalk")
+    t.eq(aw.user_took_over(), false, "nothing pressed")
+    mock.keys[0x57] = true          -- the W auto-walk sends
+    t.eq(aw.user_took_over(), false, "auto-walk's own W")
+    mock.physical[0x57] = true
+    t.eq(aw.user_took_over(), true, "the user's W")
+    mock.physical[0x57] = nil
+    mock.physical[0xA0] = true
+    t.eq(aw.user_took_over(), true, "the user's Shift")
+    mock.physical[0xA0] = nil
+    mock.keys[0x53] = true
+    t.eq(aw.user_took_over(), true, "S as before")
 end
 
 return S

@@ -31,6 +31,7 @@ foreach (var path in matches) {
         var aimp = new AimpFile(env.RszFileOption, handler);
         aimp.Read();
         var groups = new List<object>();
+        float[][]? vertices = null;
         foreach (var container in new[] { aimp.mainContent, aimp.secondaryContent }) {
             if (container == null) continue;
             for (int g = 0; g < container.contents.Length; g++) {
@@ -39,18 +40,26 @@ foreach (var path in matches) {
                 for (int i = 0; i < grp.NodeCount; i++) {
                     var c = grp.GetNodeCenter(container, i);
                     var info = i < grp.NodeInfos.Count ? grp.NodeInfos[i] : null;
+                    // Triangle corners (indices into the container's vertices):
+                    // the shared edge of two linked triangles is the portal a
+                    // path crosses (the mod's path smoothing).
+                    int[]? tv = grp is ContentGroupTriangle tg
+                        ? [tg.Nodes[i].index1, tg.Nodes[i].index2, tg.Nodes[i].index3] : null;
                     nodes.Add(new {
                         i, x = c.X, y = c.Y, z = c.Z,
                         attr = info?.attributes ?? 0,
-                        links = info?.Links.Select(l => l.targetNodeIndex).ToArray() ?? []
+                        links = info?.Links.Select(l => l.targetNodeIndex).ToArray() ?? [],
+                        tv
                     });
                 }
                 groups.Add(new { type = grp.GetType().Name, count = grp.NodeCount, nodes });
             }
+            if (container == aimp.mainContent && container.Vertices != null)
+                vertices = container.Vertices.Select(v => new[] { v.Vector3.X, v.Vector3.Y, v.Vector3.Z }).ToArray();
         }
         var name = Regex.Replace(path, @"[\/:]", "_");
         File.WriteAllText(Path.Combine(outDir, name + ".json"), JsonSerializer.Serialize(new {
-            path, mapType = aimp.Header.mapType.ToString(), name = aimp.Header.name, groups }));
+            path, mapType = aimp.Header.mapType.ToString(), name = aimp.Header.name, groups, vertices }));
         Console.WriteLine($"ok {path}: {groups.Count} groups");
     } catch (Exception e) {
         Console.WriteLine($"fail {path}: {e.Message}");

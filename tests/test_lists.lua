@@ -11,6 +11,7 @@ local function fake_orientation(points)
     function o.describe(pt) return pt.name .. ", 5 meters, ahead" end
     function o.where(pos) return 5, "ahead", 0 end
     function o.set_target(pt) o.target = pt end
+    function o.enemy_point(ctx) return { kind = "Enemy", context = ctx } end
     package.loaded["re4access.orientation"] = o
     return o
 end
@@ -115,7 +116,7 @@ local function setup_enemies(list)
 end
 
 function S.target_list_queues_in_the_chosen_order(t)
-    fake_orientation({})
+    local o = fake_orientation({})
     local e1, e2, e3 = enemy(0, 3, { 100 }), enemy(0, 6, { 100 }), enemy(0, 9, { 100 })
     setup_enemies({ e3, e1, e2 })
     local tl = require("re4access.target_list")
@@ -137,6 +138,7 @@ function S.target_list_queues_in_the_chosen_order(t)
     t.eq(aim.queue_size(), 2, "queue size")
     t.eq(aim.in_queue(e3), 1, "farthest chosen first")
     t.eq(aim.in_queue(e1), 2, "then the nearest")
+    t.ok(o.target and o.target.context == e3, "N now leads to the first chosen enemy (sneaking up)")
 end
 
 function S.target_list_enter_without_selection_takes_current(t)

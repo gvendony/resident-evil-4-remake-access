@@ -1,5 +1,26 @@
 # Status
 
+## Audit 2026-12-05 (existing project, nothing changed during the audit)
+
+Architecture (kept as it is):
+- Loader: REFramework v1.5.9.1 RE4 build (dinput8.dll). Game: full RE4 remake (re4.exe); the demo lives in a separate folder with git tag demo-final.
+- Native plugin (C++, CMake, src/plugin): speech through Tolk to NVDA (SAPI fallback), XAudio2 sound cues with WAV override, keyboard and mouse input, low-level hook for the physical keys, navmesh path finding (pathfind.cpp), GitHub updater.
+- Lua (src/lua, 72 files checked): 32 feature modules listed in features.lua, hot reload from re4access_main.lua. Debug-only modules load only with debug_probe. Local-only modules are listed in scripts/dev_only.txt.
+- Data: data/nav (53 navigation meshes exported from the game's AI map files by tools/aimap_export), data/routes (chapter 1 route), assets/sounds (CC0 cues).
+- There is no Python application and no socket or pipe. The speech and sound run inside the game process through the plugin; dev_link.lua and remote.lua (debug only) give a file-based remote control used by scripts/rc.ps1, drive.ps1, play.ps1 and say.ps1. Python appears only in the build tools (to_nav.py, md2html.py). The plan's Python/IPC suggestion is not needed; no new architecture is introduced.
+- Language: the mod speaks English (user decision, 2026-11-28); the user guide exists in English and Hungarian.
+
+Implemented (see coverage.md for the per-feature state): menus, options, pause, case, crafting, files, subtitles, objectives, tutorials, QTE prompts, F-key orientation lists, objective marker, radar, wall tones, beacons, path finding on the real navmeshes, auto-walk, navigation key N (tone, objective fallback, hold to follow), enemy tones, hit cues, ammo and health keys, grab and knife escape, auto pick-up, settings menu, updater, installer.
+Partial: key bindings menu, difficulty descriptions, area changes, key items at locks, enemy target list, box aim, head aim assist.
+Open: death and results screens, save at the typewriter, merchant, case rearranging, map tab, charms and treasures, weapon switch announcement, lake boat, shooting gallery, Ashley commands and position, puzzles, chapters after the village and farm (never played blind).
+Known problems: village fight against many villagers is lethal; keyboard hook (keycapture.cpp) gets no events inside the game; recorded route actions can be off in the full game; auto-walk in narrow rooms; navmesh links in memory are unreadable (the exported files are used instead).
+Tests: scripts/check.ps1 (build, Lua syntax, tests/run.lua with REFramework mocks, JSON data). Result of this audit: 85 tests passed, 0 failed (run with -NoBuild; the plugin build was not run). Unit-tested means against mocks only; everything that touches the running game is verified only by the user's or my play sessions, as noted per feature below.
+Dependencies: Visual Studio 2022 Build Tools with CMake, Tolk, NVDA controller client, Lua 5.4 (tests), Inno Setup 6 (installer), RE-Engine-Lib (exporter), the game's PAK files.
+
+Next steps, in order: (1) Ashley: position, distance, state, and a key for her; she is the biggest gap for chapters 2 and later. (2) Death/continue and results screens, typewriter save and merchant menus, because a blind player cannot get past them. (3) Weapon switching and healing announcements. (4) Puzzle and set-piece support (lake boat, church, shooting gallery). (5) Keep playing chapter by chapter and fix what breaks.
+
+## History
+
 Levels: written, built, installed, observed at runtime, confirmed by the user.
 
 ## 2026-11-29
@@ -35,6 +56,8 @@ Open questions:
 - Camera level (End) once stopped at pitch 70 (camera looking at the ceiling) after auto-walk; arrow Down fixed it.
 - The key-item screen at a locked door read the layout's placeholder text aloud ("WtiWti...", Japanese "あああ"); placeholder texts must be filtered.
 - Auto-walk struggles in the narrow lodge rooms (stuck, unstick loops).
+- 2026-12-01: paths are pulled tight through the navmesh triangles' shared edges, turns 0.35 m out from corners; auto-walk and the F7 turn stop at each turn instead of cutting it. First version gave a turn every 10-30 cm (fixed). To check in the game: lodge corridor to the Crude Charm.
+- 2026-12-01: auto-walk ignored the user's W (it holds W itself): the plugin's physical_key_down (low-level hook, injected keys excluded) now stops it on W or Shift. Needs the new plugin DLL (game closed).
 - Remote control: the map key (V) did not open the map in the demo before the lodge cutscene (map unlocks there).
 
 ## Attache case (checked 2026-11-29)
@@ -80,3 +103,8 @@ Open:
 - The village fight against many villagers is hard. Ideas: pick up ammo and herbs during the
   fight, retreat into a house, run circles.
 - With no marker during "Fight them off", F8 has no target.
+
+## 2026-12-18
+
+- Fixed: beacons and the enemy state probe logged "attempt to index a nil value" after quitting to the title screen (no player there). Unit-tested only.
+- To check in the game: box aim and the box beacon (last session 2026-12-10 ended right after aiming at a box; whether it broke is not in the log).

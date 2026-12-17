@@ -47,7 +47,7 @@ Get-ChildItem $dist -File -ErrorAction SilentlyContinue | Remove-Item
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 $rf = "$stage\reframework"
 $docs = "$stage\RE4Access"
-New-Item -ItemType Directory -Force "$rf\plugins", "$rf\autorun\re4access", "$rf\data\re4access_nav", "$rf\data\re4access_routes", "$docs\licenses" | Out-Null
+New-Item -ItemType Directory -Force "$rf\plugins", "$rf\autorun\re4access", "$rf\data\re4access_nav", "$rf\data\re4access_routes", "$rf\data\re4access_sounds", "$docs\licenses" | Out-Null
 
 Copy-Item "$refDir\dinput8.dll" $stage
 Copy-Item $dll "$rf\plugins"
@@ -62,6 +62,7 @@ Copy-Item "$root\src\lua\re4access\*.lua" "$rf\autorun\re4access" -Exclude $devO
 foreach ($f in $devOnly) { if (Test-Path "$rf\autorun\re4access\$f") { Write-Error "$f must not be released" } }
 Copy-Item "$root\data\nav\*.json" "$rf\data\re4access_nav"
 Copy-Item "$root\data\routes\*.json" "$rf\data\re4access_routes"
+Copy-Item "$root\assets\sounds\*.wav" "$rf\data\re4access_sounds"
 
 Copy-Item "$root\docs\USER_GUIDE.md", "$root\docs\USER_GUIDE.hu.md" $docs
 & python "$root\tools\md2html.py" "$root\docs\USER_GUIDE.md" "$docs\USER_GUIDE.html" en
@@ -69,6 +70,7 @@ Copy-Item "$root\docs\USER_GUIDE.md", "$root\docs\USER_GUIDE.hu.md" $docs
 if ($LASTEXITCODE -ne 0) { Write-Error "User guide conversion failed" }
 Copy-Item "$root\LICENSE" "$docs\LICENSE.txt"
 Copy-Item "$root\third_party\reframework\LICENSE" "$docs\licenses\REFramework-LICENSE.txt"
+Copy-Item "$root\assets\sounds\LICENSE-sounds.txt" "$docs\licenses\Sounds-LICENSE.txt"
 Copy-Item "$root\third_party\tolk\LICENSE.txt" "$docs\licenses\Tolk-LICENSE.txt"
 Copy-Item "$root\third_party\tolk\LICENSE-NVDA.txt" "$docs\licenses\NVDA-Controller-Client-LICENSE.txt"
 Set-Content "$docs\VERSION.txt" "RE4 Access $Version`r`nREFramework v1.5.9.1 (RE4), dinput8.dll SHA-256 $refSha" -Encoding ascii

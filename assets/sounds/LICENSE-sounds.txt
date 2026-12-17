@@ -1,0 +1,25 @@
+RE4 Access sound files (CC0 1.0 Universal, public domain dedication)
+
+The .wav files in this folder are converted copies (mono, 16 bit PCM, trimmed and
+normalised) of sounds from two packs on OpenGameArt.org, both by "rubberduck" and
+both released under CC0 (https://creativecommons.org/publicdomain/zero/1.0/).
+No attribution is required; it is given here anyway.
+
+  100 CC0 SFX      https://opengameart.org/content/100-cc0-sfx
+  100 CC0 SFX #2   https://opengameart.org/content/100-cc0-sfx-2
+
+Which source file became which cue:
+
+  box_break      #2  wooded_box_open
+  wall_bump      #2  sfx100v2_wood_hit_01
+  trap           #2  sfx100v2_metal_hit_01
+  parry          #2  sfx100v2_metal_hit_02
+  stun           #1  bell_02
+  downed         #1  gong_02
+  beacon_key     #1  key_open_02
+  beacon_door    #2  sfx100v2_door_04
+  beacon_item    #2  sfx100v2_items_01
+  beacon_ladder  #2  sfx100v2_footstep_wood_03
+  beacon_crate   #1  wooden_02
+
+(#1 = "100 CC0 SFX", #2 = "100 CC0 SFX #2".) The mod's other sounds are generated tones.

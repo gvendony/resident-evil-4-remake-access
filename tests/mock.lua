@@ -11,6 +11,7 @@ local M = {}
 M.root = nil         -- repository root, set by run.lua
 M.said = {}          -- { text, interrupt } spoken through the plugin
 M.keys = {}          -- vk -> true while "held"
+M.physical = {}      -- vk -> true while the user holds it (physical_key_down)
 M.singletons = {}    -- managed singletons by type name
 M.types = {}         -- type name -> type definition stub (find_type_definition)
 M.files = {}         -- fs: in-memory files
@@ -174,6 +175,7 @@ function M.install()
         capture_keys = function(keys) M.captured = keys M.capture_queue = {} end,
         poll_keys = function() local q = M.capture_queue M.capture_queue = {} return q end,
         capture_info = function() return { hooked = true, error = 0, events = 0, swallowed = 0 } end,
+        physical_key_down = function(vk) return M.physical[vk] == true end,
         update_fetch = function() return false end,
         update_poll = function() return nil end,
         update_launch = function() return false end,
@@ -272,6 +274,7 @@ function M.reset()
         if type(k) == "string" and k:find("^RE4ACCESS_") then _G[k] = nil end
     end
     M.said, M.keys, M.singletons, M.types, M.files = {}, {}, {}, {}, {}
+    M.physical = {}
     M.native_calls, M.captured, M.capture_queue, M.scene_components = {}, nil, {}, {}
     M.time = 0
     M.install()

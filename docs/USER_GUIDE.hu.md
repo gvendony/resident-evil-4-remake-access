@@ -2,7 +2,7 @@
 
 Az RE4 Access képernyőolvasós akadálymentesítő mod a Resident Evil 4-hez (a 2023-as remake Steam-es kiadásához), vak és gyengénlátó játékosoknak. A mod a képernyőolvasón keresztül felolvassa a menüket, a képernyőket és az aktatáskát, megmondja, merre vannak az ajtók, a tárgyak és az ellenségek, és oda is tud vezetni. A játékmenetet módosító segítségek külön kapcsolhatók, és többségük alapból ki van kapcsolva.
 
-Ez egy korai előzetes kiadás (0.1.4-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
+Ez egy korai előzetes kiadás (0.1.5-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
 
 ## Követelmények
 
@@ -16,7 +16,7 @@ A modot kétféleképpen lehet telepíteni, mindkettő ugyanazokat a fájlokat t
 
 ### Telepítővel (ajánlott)
 
-1. Futtasd az RE4Access-Setup-0.1.4.exe fájlt.
+1. Futtasd az RE4Access-Setup-0.1.5.exe fájlt.
 2. A telepítő megkeresi a játékot a Steam-könyvtárban. Ellenőrizd a megadott mappát: annak kell lennie, amelyikben az re4.exe van. Szükség esetén módosítsd.
 3. Fejezd be a telepítést, és indítsd a játékot a Steamből.
 
@@ -25,7 +25,7 @@ A telepítő a REFramework modbetöltőt (dinput8.dll) is felteszi, ha még ninc
 ### Zip fájlból
 
 1. Nyisd meg a játék mappáját. A Steamben: jobb gomb a Resident Evil 4-en, Kezelés, Helyi fájlok tallózása.
-2. Csomagold ki az RE4Access-0.1.4.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
+2. Csomagold ki az RE4Access-0.1.5.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
 3. Indítsd el a játékot.
 
 ### Az első indítás
@@ -51,9 +51,8 @@ Információ:
 - F1: az aktuális képernyő gombtippjeinek felolvasása.
 - F2: átvezető kihagyása (ha a játék engedi).
 - F4: akadályradar: nyolc irányban mennyire van a legközelebbi akadály.
-- F9: hangteszt: bal, középső és jobb hang.
 - Control: a mod beszédének leállítása.
-- F11: elérhető frissítés letöltése, vagy frissítés keresése.
+- Backspace (játék közben): a beállítások menü, lásd lent.
 
 Tájékozódás:
 
@@ -61,10 +60,9 @@ Tájékozódás:
 - F3: a kiválasztott célpont ismétlése.
 - PageUp és PageDown: célpont-kategória váltása (mind, ajtók, tárgyak stb.).
 - L: célpontok az egész területen vagy csak ebben a szobában.
-- N vagy F7: a kamera a kiválasztott célpont vagy az útvonal felé fordul.
+- N vagy F7: navigációs segéd. Egy nyomásra a kamera a következő útpont felé fordul, abból az irányból hang szól, és elhangzik a távolság. Ha nincs választott cél, a játék feladatához vezet. Nyomva tartva a kamera folyamatosan követi az utat, és a hang emelkedik, majd középre áll, ahogy szembenézel vele. Elengedéskor megáll.
 - F8: automatikus séta a kiválasztott célponthoz; újra megnyomva leáll. Akkor is leáll, ha te magad mozogsz.
 - K: vissza a rögzített útvonal követéséhez.
-- F10: irányjelző sípolás az útvonal következő pontja felé, be és ki.
 - Vessző és Pont: a kamera 45 fokos fordítása balra vagy jobbra.
 - End: a kamera vízszintbe állítása.
 - Home: az egérmutató félretolása, ha egy menü nem reagál.
@@ -73,17 +71,28 @@ Listák (amíg nyitva vannak, a nyilakat, az Entert és az Escape-et a lista kap
 
 - U: közeli használható dolgok (ajtók, zárak, létrák, karok, tárgyak). Fel és Le nyíl lép, az Enter odavezet, és amikor megjelenik a játék jelzése, elhangzik: "In position: press F". Backspace, Escape vagy U zár be. A záraknál elhangzik, melyik kulcstárgy kell hozzájuk.
 - X: tárgykereső: tárgyak, dokumentumok és megvizsgálható dolgok a környéken. Az Enter odavezet. Escape vagy X zár be.
-- Y: ellenséglista, a legközelebbi elöl. A Szóköz kijelöl, az Enter átadja a kijelölteket a célzássegédnek, a Delete törli a kijelölést, Escape vagy Y zár be.
+- Y: ellenséglista, a legközelebbi elöl. A Szóköz kijelöl, az Enter átadja a kijelölteket a célzássegédnek, és az elsőt az N célpontjává teszi, így lopakodva megközelítheted, a Delete törli a kijelölést, Escape vagy Y zár be.
 
 Harc:
 
 - C: ládacélzás: a kamera a legközelebbi látható faládára fordul; emeld fel a fegyvert, és lődd szét.
-- J: fejcélzás-segéd be és ki (alapból ki). Célzás közben a kamera a nézet közepéhez legközelebbi ellenség fejét követi.
-- 9: automatikus tárgyfelvétel be és ki (alapból be). A szabadon fekvő tárgyakat felveszi, ha elhaladsz mellettük, és a név felolvasása után bezárja a tárgyképernyőt.
+- A fejcélzás-segédet és az automatikus tárgyfelvételt a beállítások menüben lehet be- és kikapcsolni. Bekapcsolt segédnél a kamera célzás közben a nézet közepéhez legközelebbi ellenség fejét követi; bekapcsolt felvételnél a szabadon fekvő tárgyakat felveszi, ha elhaladsz mellettük, és a név felolvasása után bezárja a tárgyképernyőt.
 
 Szabadulás megragadásból: ha egy ellenség elkap, a mod nyomja helyetted a kiszabadulás billentyűjét (Szóköz), ami a késes kiszabadulást is elvégzi, ha a játék felkínálja. Ez a beállításfájlban kikapcsolható (qte_auto).
 
 Találatjelzés: rövid kattanás, ha egy lövésed eltalál egy ellenséget (az ellenség irányából), és mély hang "Enemy down" bemondással, ha egy ellenség meghal. A beállításfájlban kikapcsolható (hit_cues).
+
+## Hangok körülötted
+
+Ezek a hangok játék közben szólnak, abból az irányból, amerre a dolog van. Fül alapján úgy tanulhatod meg őket, hogy a beállítások menüben elindítod a Sound test elemet.
+
+Jelzőhangok: kétmásodpercenként megszólal a 10 méteren belüli legközelebbi kulcstárgy, tárgy, ajtó, létra és ládában lévő tárgy, mindegyik a saját hangján, egyszerre legfeljebb három. Ami mögötted van, halkabb. Ami másik emeleten van, néma.
+
+Törhető ládák: a legközelebbi ép faládából éles kattanás szól, másodpercenként többször. A magasabb kattanás azt jelenti, hogy a láda a célkereszt fölött van, a mélyebb azt, hogy alatta. Minél pontosabban célzol rá, annál gyorsabb a kattogás, telitalálatnál a leggyorsabb.
+
+Falak: mozgás közben hang figyelmeztet az utadban lévő falra, minél közelebb van, annál magasabb és szaporább. Halk kattanás jelzi a közvetlenül melletted lévő falat, a tompa puffanás pedig azt, hogy nekimentél.
+
+Mindegyik kikapcsolható, a hangereje és a távolsága is állítható a beállítások menü Sounds kategóriájában.
 
 ## Aktatáska és dokumentumok
 
@@ -93,18 +102,30 @@ Kulcstárgy használata zárnál: a kulcstárgy-képernyő megmondja, mi kell a 
 
 ## Frissítések
 
-A játék indulása után körülbelül 20 másodperccel a mod megkérdezi a GitHubot, jelent-e meg újabb verzió. Ha igen, elhangzik: "RE4 Access x.y.z is available". Az F11 letölti. A mod ellenőrzi a letöltést a kiadás ellenőrzőösszegeivel, a telepítő pedig magától lefut, amikor bezárod a játékot; ekkor a Windows engedélyt kér. Az F11 kérésre is megnézi, van-e frissítés.
+A játék indulása után körülbelül 20 másodperccel a mod megkérdezi a GitHubot, jelent-e meg újabb verzió. Ha igen, elhangzik: "RE4 Access x.y.z is available". A beállítások menüben az Update now (Frissítés most) elem letölti. A mod ellenőrzi a letöltést a kiadás ellenőrzőösszegeivel, a telepítő pedig magától lefut, amikor bezárod a játékot; ekkor a Windows engedélyt kér. Az Update now kérésre is megnézi, van-e frissítés.
 
 Az ellenőrzés játékindításonként egy kérést küld a GitHubnak (api.github.com). Kikapcsolható a beállításfájlban: check_updates legyen false.
 
-## Beállítások
+## Beállítások menü
+
+Játék közben a Backspace megnyitja a beállítások menüt (listában, az aktatáskában vagy tárgynézetben nem). Minden beállításnál ezt hallod: a neve, az értéke, magyarázat arról, mit csinál, és a helye ("3 of 9"). A menü szövegei angolul szólalnak meg, mint a mod többi beszéde.
+
+- Fel és Le: előző és következő beállítás.
+- PageUp és PageDown: előző és következő kategória: Sounds (hangok), Speech (beszéd), Navigation (navigáció), Fighting (harc), Other (egyéb).
+- Balra és Jobbra állítja az értéket; az Enter és a Szóköz is. A kapcsolók be- és kikapcsolnak, a számok lépésenként nőnek vagy csökkennek, a választások végigmennek a lehetőségeken. A műveleteket (Sound test, Update now) az Enter indítja.
+- Home és End: a kategória első és utolsó beállítása.
+- A Backspace zárja be. Az Escape is bezárja, de azon a gombon a játék a pauzemenüt nyitja meg. A változások azonnal mentődnek.
+
+A hangteszt, az útvonalhang, a frissítés, a célzás és a felvétel kapcsolójának korábban saját billentyűje volt (F9, F10, F11, J, 9). Ezek most a menüben vannak, a billentyűk szabadok. A beállítófájlban bármelyik újra hozzárendelhető.
+
+## Beállítófájl
 
 A beállítások a játék mappájában, a reframework\data\re4access_config.json fájlban vannak. Az első indításkor jön létre, és zárt játéknál Jegyzettömbbel szerkeszthető. Minden billentyű itt átállítható; az üres érték ("") kikapcsolja a billentyűt. Hasznos beállítások:
 
 - sound_cues, sound_volume: hangjelzések be/ki és hangerejük (0 és 1 között).
 - read_descriptions: a menüleírások felolvasása.
 - announce_blocked: "Blocked" bemondása akadálynál.
-- enemy_cues: hangjelzés a közeli ellenségekről.
+- enemy_cues, enemy_cue_volume: hangjelzés a közeli ellenségekről (a három legközelebbi, egymás után) és a hangereje (0 és 1 között).
 - hit_cues: találat- és öléshang.
 - qte_auto: automatikus kiszabadulás.
 - auto_pickup, auto_pickup_close: automatikus tárgyfelvétel és a tárgyképernyő bezárása.

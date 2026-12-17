@@ -116,10 +116,17 @@ local function is_aiming()
 end
 M.is_aiming = is_aiming
 
-function M.set_queue(list)
+-- hunt: the first enemy is also the target of the navigation key (N), to be sneaked
+-- up on. The camera then stays the player's (and N's) until the weapon is raised;
+-- turning to the enemy by itself fought N, 2026-12-02: the view swung straight at
+-- an enemy behind a wall while N led around it.
+local hunt = false
+
+function M.set_queue(list, hunting)
     queue = {}
     for _, ctx in ipairs(list or {}) do queue[#queue + 1] = ctx end
     facing, target = false, nil
+    hunt = hunting == true
 end
 
 function M.queue_size() return #queue end
@@ -183,7 +190,7 @@ function M.on_frame()
     -- A box target: holding the knife (MeleeHold, Space) counts as aiming,
     -- so the view stays on the box for the slash.
     if not aiming and queued and is_point(queue[1]) and reframework:is_key_down(0x20) then aiming = true end
-    if not aiming and not (queued and not facing) then
+    if not aiming and not (queued and not facing and not hunt) then
         was_aiming = false
         if not queued then target = nil end
         return
@@ -236,7 +243,10 @@ function M.on_frame()
             return
         end
         if t - last_tick > 0.4 then
-            if t - last_tick > 3 then log.info("aim assist: on target") end
+            if t - last_tick > 3 then
+                log.info(string.format("aim assist: on target (%s) yaw %.2f pitch %.2f, %.1f m, camera (%.2f, %.2f, %.2f) point (%.2f, %.2f, %.2f)",
+                    is_point(target.ctx) and "point" or "enemy", ey, ep, M.aim_dist or 0, cp.x, cp.y, cp.z, hp.x, hp.y, hp.z))
+            end
             last_tick = t
             sound.play("on_target", { volume = 0.5 })
         end

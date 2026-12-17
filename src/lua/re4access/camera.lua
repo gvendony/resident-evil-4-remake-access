@@ -240,6 +240,9 @@ function M.turn_by(degrees)
     return true
 end
 
+-- True while a turn started by turn_by is still running.
+function M.busy() return snap ~= nil end
+
 function M.on_frame()
     frame = frame + 1
     local n = native()

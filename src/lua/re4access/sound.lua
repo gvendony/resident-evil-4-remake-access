@@ -24,6 +24,23 @@ M.CUES = {
     action      = { wave = "sine",  freq = 990,  ms = 200 },
     hit         = { wave = "square", freq = 1200, ms = 45 },
     kill        = { wave = "sine",  freq = 520,  ms = 260 },
+    -- Wall proximity (generated; the pitch and pan are set per play).
+    wall_front  = { wave = "sine",  freq = 500,  ms = 70 },
+    wall_side   = { wave = "click", freq = 350,  ms = 40 },
+    -- Events. Each has a WAV in assets/sounds (CC0); these generated tones play without it.
+    wall_bump   = { wave = "click", freq = 160,  ms = 120 },
+    box_break   = { wave = "noise", freq = 400,  ms = 160 },
+    trap        = { wave = "square", freq = 150, ms = 300 },
+    parry       = { wave = "square", freq = 2200, ms = 90 },
+    stun        = { wave = "sine",  freq = 1500, ms = 250 },
+    downed      = { wave = "sine",  freq = 300,  ms = 400 },
+    -- Things around (the beacons), one sound per kind.
+    beacon_key    = { wave = "sine",  freq = 1568, ms = 120 },
+    beacon_door   = { wave = "square", freq = 262, ms = 90 },
+    beacon_item   = { wave = "sine",  freq = 1175, ms = 100 },
+    beacon_ladder = { wave = "click", freq = 700,  ms = 60 },
+    beacon_box    = { wave = "click", freq = 1300, ms = 35 },
+    beacon_crate  = { wave = "click", freq = 450,  ms = 70 },
 }
 
 local function native()
@@ -86,6 +103,32 @@ local function test()
     M.after(1.6, function() M.play("test", { pan = -1 }) end)
     M.after(2.2, function() M.play("test", { pan = 0 }) end)
     M.after(2.8, function() M.play("test", { pan = 1 }) end)
+end
+
+M.test = test
+
+-- The sound guide: says what each sound means, then plays it (settings menu, Sound guide).
+local GUIDE = {
+    { "Enemy nearby", "enemy" }, { "Enemy hit", "hit" }, { "Enemy down", "kill" },
+    { "Wall ahead, higher and faster when closer", "wall_front" }, { "Wall beside you", "wall_side" },
+    { "Bumping into a wall", "wall_bump" }, { "Key item", "beacon_key" },
+    { "Other item or document", "beacon_item" }, { "Door", "beacon_door" },
+    { "Ladder or stairs", "beacon_ladder" }, { "Item in a box", "beacon_crate" }, { "Breakable box, higher when above your view", "beacon_box" },
+    { "Box breaks", "box_break" },
+}
+function M.guide()
+    if native() == nil then
+        speech.say("Sound engine not loaded, restart the game after updating the plugin", true)
+        return
+    end
+    speech.say("Sound guide. Each sound is named, then played", true)
+    local t = 2.0
+    for _, g in ipairs(GUIDE) do
+        local name, cue = g[1], g[2]
+        M.after(t, function() speech.say(name, true) end)
+        M.after(t + 1.6, function() M.play(cue, { pan = 0 }) end)
+        t = t + 2.8
+    end
 end
 
 function M.on_frame()

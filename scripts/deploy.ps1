@@ -41,6 +41,8 @@ Copy-Item "$root\src\lua\re4access\*.lua" "$rf\autorun\re4access" -Force
 Remove-Item "$rf\autorun\re4access_probe.lua" -ErrorAction SilentlyContinue
 # Recorded routes shipped with the mod.
 Copy-Item "$root\data\routes\*.json" "$rf\data\re4access_routes" -Force -ErrorAction SilentlyContinue
+# Sound files (CC0, see assets/sounds/LICENSE-sounds.txt) replace the generated cues of the same name.
+Copy-Item "$root\assets\sounds\*.wav" "$rf\data\re4access_sounds" -Force -ErrorAction SilentlyContinue
 # Navigation meshes exported from the game files (tools/aimap_export).
 New-Item -ItemType Directory -Force "$rf\data\re4access_nav" | Out-Null
 Copy-Item "$root\data\nav\*.json" "$rf\data\re4access_nav" -Force -ErrorAction SilentlyContinue

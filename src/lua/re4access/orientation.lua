@@ -13,6 +13,7 @@ local speech = require("re4access.speech")
 local config = require("re4access.config")
 local T = require("re4access.gui_text")
 local camera = require("re4access.camera")
+local sound = require("re4access.sound")
 local menu_reader = require("re4access.menu_reader")
 local instances = require("re4access.instances")
 local pathfind = require("re4access.pathfind")
@@ -399,7 +400,9 @@ local function route(pt, p)
     local c = route_cache
     if c and c.key == pt.key and c.version == pathfind.version then
         local dx, dz = p.x - c.from.x, p.z - c.from.z
-        if dx * dx + dz * dz < 4 then return c.path, c.len, c.beyond end
+        -- A target that moves (an enemy) needs a new route once it has moved 2 m.
+        local tx, tz = pt.pos.x - c.to.x, pt.pos.z - c.to.z
+        if dx * dx + dz * dz < 4 and tx * tx + tz * tz < 4 then return c.path, c.len, c.beyond end
     end
     local ok, path, len, beyond = pcall(pathfind.find, { x = p.x, y = p.y, z = p.z }, pt.pos)
     if not ok then
@@ -409,7 +412,8 @@ local function route(pt, p)
         log.info("route to " .. tostring(pt.key) .. ": " .. tostring(len))  -- len holds the reason
         len = nil
     end
-    route_cache = { key = pt.key, version = pathfind.version, from = { x = p.x, z = p.z }, path = path, len = len, beyond = beyond or 0 }
+    route_cache = { key = pt.key, version = pathfind.version, from = { x = p.x, z = p.z }, to = { x = pt.pos.x, z = pt.pos.z },
+                    path = path, len = len, beyond = beyond or 0 }
     return path, len, beyond or 0
 end
 
@@ -528,6 +532,9 @@ function M.name_near(pos, max_dist)
     return best and best.name or nil
 end
 
+-- Replaces the point list (tests).
+function M._set_points(list) points = list end
+
 -- Rebuilds the point list now (tests; the game does it every REFRESH_FRAMES).
 function M.refresh_now() refresh() end
 
@@ -543,6 +550,14 @@ end
 function M.set_target(pt)
     selected = pt
     M.target_mode = true
+end
+
+-- The map point of an enemy context (so the navigation key can lead to it), or nil.
+function M.enemy_point(ctx)
+    for _, pt in ipairs(points) do
+        if pt.kind == "Enemy" and pt.context == ctx then return pt end
+    end
+    return nil
 end
 
 -- Points near the player, nearest first.
@@ -750,29 +765,144 @@ function M.on_frame()
                 selected.name, p.x, p.y, p.z, tostring(view_yaw()), tostring(yaw_to), tostring(a)))
         end
     end
-    -- "Face path" (TLOU navigation assistance): X by default, F7 kept as an alternative.
+    -- Navigation assistance, as in The Last of Us Part II (asked for 2026-12-02):
+    --   a press: the camera turns toward the next point of the way, a tone sounds from
+    --   that direction, and the distance is said. The target is the selected one, else
+    --   the recorded route, else the game's own objective.
+    --   held: the camera keeps following the way, with a tone that rises and centres
+    --   as it lines up; letting go stops it.
     local face = pressed("target_face_key")
     local face2 = pressed("target_face_key2")
-    if (face or face2) and path_route.active() and not (M.target_mode and selected) then
-        path_route.face(camera)
-    elseif face or face2 then
-        if selected == nil then
-            speech.say("No target selected", true)
-        else
-            local p = player_position()
-            local w = next_waypoint(selected, p)
-            local dist, a = relative(p, w or selected.pos)
-            if a == nil then
-                speech.say("Camera not found", true)
-            else
-                camera.turn_by(a)
-                if w and (math.abs(w.x - selected.pos.x) > 0.5 or math.abs(w.z - selected.pos.z) > 0.5) then
-                    speech.say(string.format("Facing path to %s, walk %d meters", selected.name, math.floor(dist + 0.5)), true)
-                else
-                    speech.say("Facing " .. selected.name, true)
-                end
-            end
+    if face or face2 then
+        M.face_now()
+    end
+    M.face_hold()
+end
+
+-- The target the navigation key leads to: the selected one, else the game's nearest
+-- objective marker.
+local function guide_target(p)
+    if selected and selected.kind == "Enemy" then
+        -- A hunted enemy: follow where it is now; when it is dead, drop it.
+        local E = require("re4access.enemies")
+        if selected.context and E.is_dead(selected.context) then
+            selected = nil
+            M.target_mode = false
+            speech.say("Target down", true)
+            return nil
         end
+        refresh_pos(selected)
+    end
+    if selected then return selected end
+    local best, bd
+    for _, pt in ipairs(points) do
+        if pt.kind == "Objective" then
+            local dx, dz = pt.pos.x - p.x, pt.pos.z - p.z
+            local d = dx * dx + dz * dz
+            if bd == nil or d < bd then best, bd = pt, d end
+        end
+    end
+    return best
+end
+
+-- Bearing (degrees right of the view), distance, and the point the bearing is to.
+local function guide_bearing()
+    local p = player_position()
+    if p == nil then return nil end
+    if path_route.active() and not (M.target_mode and selected) then
+        local a, d = path_route.next_bearing()
+        if a then return a, d, "route" end
+    end
+    local target = guide_target(p)
+    if target == nil then return nil, nil, nil, "none" end
+    local w = next_waypoint(target, p)
+    local dist, a = relative(p, w or target.pos)
+    if a == nil then return nil, nil, nil, "camera" end
+    return a, dist, target, w and (math.abs(w.x - target.pos.x) > 0.5 or math.abs(w.z - target.pos.z) > 0.5), w or target.pos
+end
+
+-- A door at pos that the game offers an action for (open it with F). Next to a door
+-- the way's next point lies behind it and the bearing flips (observed 2026-12-02 in
+-- the lodge), so the navigation key says "Door ahead" there instead.
+local function door_at(pos)
+    if pos == nil then return false end
+    local name = M.name_near(pos, 1.6)
+    if name == nil or not (name == "Door" or name == "Gate" or name:lower():find("door", 1, true)) then return false end
+    local it = package.loaded["re4access.interact"]
+    if it and it.action_near then return it.action_near(pos, 2.5) end
+    return true
+end
+
+local function nav_tone(a, centred)
+    if config.get("nav_tone") == false then return end
+    local off = math.min(math.abs(a), 90)
+    local freq = 520 + 680 * (1 - off / 90)
+    sound.play(centred and "on_target" or "path", { pan = math.max(-1, math.min(1, a / 90)),
+        freq = freq, volume = 0.7 })
+end
+
+-- One press.
+function M.face_now()
+    if path_route.active() and not (M.target_mode and selected) then
+        local a = path_route.next_bearing()
+        if a then nav_tone(a, false) end
+        path_route.face(camera)
+        return
+    end
+    local a, dist, target, via, wp = guide_bearing()
+    if a == nil then
+        if via == "camera" then speech.say("Camera not found", true)
+        else speech.say("No target. O takes the objective, F5 and F6 choose another", true) end
+        return
+    end
+    camera.turn_by(a)
+    nav_tone(a, false)
+    local objective = (selected == nil) and "objective" or nil
+    if via then
+        speech.say(string.format("%s, walk %d meters", objective and "Path to the objective" or ("Path to " .. target.name),
+            math.floor(dist + 0.5)), true)
+    else
+        speech.say((objective and "Objective" or target.name) .. string.format(", %d meters", math.floor(dist + 0.5)), true)
+    end
+    if dist <= 3 and door_at(wp) then speech.say("Door ahead, press F", false) end
+end
+
+-- Held key: the camera follows the way.
+local held_since, next_hold, door_said = nil, 0, -100
+function M.face_hold()
+    if config.get("nav_hold") == false then return end
+    local down_now = false
+    for _, name in ipairs({ "target_face_key", "target_face_key2" }) do
+        local vk = KEYS[config.get(name) or ""]
+        if vk and reframework:is_key_down(vk) then down_now = true end
+    end
+    local t = clock.now()
+    if not down_now then held_since = nil return end
+    held_since = held_since or t
+    if t - held_since < 0.45 or t < next_hold then return end
+    next_hold = t + 0.3
+    local a, dist, wp = nil, nil, nil
+    if path_route.active() and not (M.target_mode and selected) then
+        a = path_route.next_bearing()
+    else
+        local _
+        a, dist, _, _, wp = guide_bearing()
+    end
+    if a == nil then return end
+    -- Standing at the next point (a door): no more turning, the bearing is noise there.
+    if dist and dist < 1.0 then
+        nav_tone(0, true)
+        if t - door_said > 6 and door_at(wp) then
+            door_said = t
+            speech.say("Door ahead, press F", true)
+        end
+        return
+    end
+    if math.abs(a) > 4 then
+        if not camera.busy() then camera.turn_by(a) end
+        nav_tone(a, false)
+    else
+        nav_tone(0, true)
     end
 end
 

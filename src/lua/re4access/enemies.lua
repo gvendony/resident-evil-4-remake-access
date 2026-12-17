@@ -5,6 +5,13 @@
 -- Sound cue (config enemy_cues, default on): every ENEMY_INTERVAL a low tone for
 -- each live enemy within CUE_RANGE, panned toward it, louder when closer.
 -- "Enemy close" is said once when one comes within WARN_RANGE.
+-- 2026-12-01, the user: "the enemy cue lowers the volume of the other
+-- sounds". In the village fight a dozen loud tones started together; their
+-- sum went past full scale and the Windows output limiter turned the whole
+-- mix down, game and screen reader included. Now only the MAX_CUES nearest
+-- enemies sound, one after another (CUE_GAP apart), quieter, and their
+-- level is config enemy_cue_volume (0..1, default 0.5).
+local MAX_CUES, CUE_GAP = 3, 0.15
 local log = require("re4access.log")
 local speech = require("re4access.speech")
 local config = require("re4access.config")
@@ -159,6 +166,23 @@ function M.check_hits(pl, vy)
     hp_seen = now_seen
 end
 
+-- Tones for the enemies in near ({ d, dx, dz }): the MAX_CUES nearest, one
+-- after another. Returns { delay, opts } in playing order.
+function M.cue_plan(near, vy, level)
+    table.sort(near, function(a, b) return a.d < b.d end)
+    local out = {}
+    for i = 1, math.min(MAX_CUES, #near) do
+        local c = near[i]
+        local a = wrap(vy - math.deg(math.atan(c.dx, c.dz)))
+        local pan = math.max(-1, math.min(1, a / 90))
+        -- Behind: a lower pitch, so front and back can be told apart.
+        local freq = math.abs(a) > 90 and 140 or 200
+        out[#out + 1] = { delay = (i - 1) * CUE_GAP,
+            opts = { pan = pan, volume = level * (0.35 + 0.65 * (1 - c.d / CUE_RANGE)), freq = freq } }
+    end
+    return out
+end
+
 function M.on_frame()
     if config.get("hit_cues") ~= false and clock.now() >= next_hit_check then
         next_hit_check = clock.now() + HIT_INTERVAL
@@ -182,15 +206,21 @@ function M.on_frame()
     if not okp or pl == nil then return end
     local okv, vy = pcall(view_yaw)
     if not okv then return end
+    local near = {}
     for _, e in ipairs(M.live()) do
         local dx, dz = e.pos.x - pl.x, e.pos.z - pl.z
         local d = math.sqrt(dx * dx + dz * dz)
         if d <= CUE_RANGE and math.abs(e.pos.y - pl.y) < 3 then
-            local a = wrap(vy - math.deg(math.atan(dx, dz)))
-            local pan = math.max(-1, math.min(1, a / 90))
-            -- Behind: a lower pitch, so front and back can be told apart.
-            local freq = math.abs(a) > 90 and 140 or 200
-            sound.play("enemy", { pan = pan, volume = 0.3 + 0.6 * (1 - d / CUE_RANGE), freq = freq })
+            near[#near + 1] = { e = e, d = d, dx = dx, dz = dz }
+        end
+    end
+    for _, cue in ipairs(M.cue_plan(near, vy, config.get("enemy_cue_volume") or 0.5)) do
+        if cue.delay == 0 then sound.play("enemy", cue.opts)
+        else sound.after(cue.delay, function() sound.play("enemy", cue.opts) end) end
+    end
+    for _, c in ipairs(near) do
+        local e, d = c.e, c.d
+        do
             local key = tostring(e.ctx)
             if d <= WARN_RANGE and not warned[key] then
                 warned[key] = true

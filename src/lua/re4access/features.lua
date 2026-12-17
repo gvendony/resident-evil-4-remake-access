@@ -5,6 +5,7 @@ local config = require("re4access.config")
 local list = {
     "re4access.reframework_menu",
     "re4access.sound",
+    "re4access.settings_menu",
     "re4access.menu_reader",
     "re4access.screen_reader",
     "re4access.case_reader",
@@ -13,6 +14,8 @@ local list = {
     "re4access.camera",
     "re4access.orientation",
     "re4access.radar",
+    "re4access.walls",
+    "re4access.beacons",
     "re4access.route",
     "re4access.autowalk",
     "re4access.player_state",
@@ -40,6 +43,7 @@ if config.get("debug_probe") then
     list[#list + 1] = "re4access.remote"
     list[#list + 1] = "re4access.dev_link"
     list[#list + 1] = "re4access.fight_rec"
+    list[#list + 1] = "re4access.state_probe"
 end
 -- Local extensions: re4access/local_features.lua, if present, returns more
 -- module names to load.

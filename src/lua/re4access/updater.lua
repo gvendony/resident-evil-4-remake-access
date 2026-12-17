@@ -85,8 +85,9 @@ local function on_result(n, r)
         log.info("updater: latest " .. tag .. ", this " .. M.VERSION)
         if M.newer(tag, M.VERSION) and setup and sums then
             st.state, st.latest, st.setup_url, st.sums_url = "available", tag, setup, sums
-            local key = config.get("update_key") or "F11"
-            speech.say(string.format("RE4 Access %s is available. Press %s to download it; it installs after you close the game", tag, key), st.manual)
+            local key = config.get("update_key")
+            local how = (key and key ~= "") and ("Press " .. key) or "Open the settings menu and choose Update now"
+            speech.say(string.format("RE4 Access %s is available. %s to download it; it installs after you close the game", tag, how), st.manual)
         else
             st.state = "current"
             if st.manual then speech.say("RE4 Access " .. M.VERSION .. " is up to date", true) end
@@ -127,6 +128,8 @@ local function on_key()
         check(true)
     end
 end
+
+M.on_key = on_key
 
 function M.on_frame()
     local n = native()

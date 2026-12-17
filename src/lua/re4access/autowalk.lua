@@ -439,6 +439,25 @@ local function step()
     walk.tens = tens
 end
 
+-- W and Shift as the user presses them on the keyboard (the plugin's
+-- physical_key_down; is_key_down also sees the W auto-walk holds itself).
+-- 2026-12-01: the user pressed W to take over and auto-walk kept running.
+local TAKEOVER_KEYS = { 0x57, 0xA0, 0xA1 }   -- W, left Shift, right Shift
+
+function M.user_took_over()
+    if reframework:is_key_down(VK_CTRL) then return true end
+    for _, k in ipairs(USER_KEYS) do
+        if reframework:is_key_down(k) then return true end
+    end
+    local n = native()
+    if n and n.physical_key_down then
+        for _, k in ipairs(TAKEOVER_KEYS) do
+            if n.physical_key_down(k) then return true end
+        end
+    end
+    return false
+end
+
 function M.on_frame()
     local n = native()
     local foreground = n and n.is_foreground and n.is_foreground()
@@ -454,10 +473,7 @@ function M.on_frame()
     end
 
     if walk then
-        if reframework:is_key_down(VK_CTRL) then return stop("Stopped") end
-        for _, k in ipairs(USER_KEYS) do
-            if reframework:is_key_down(k) then return stop("Stopped") end
-        end
+        if M.user_took_over() then return stop("Stopped") end
         local ok, err = pcall(step)
         if not ok then
             log.warn("autowalk: " .. tostring(err))

@@ -3,7 +3,8 @@
 -- The meshes come from the PAK files (natives/stm/_chainsaw/appsystem/navigation/
 -- aimap/loc*.ainvm.18), exported by tools/aimap_export and converted by
 -- tools/aimap_export/to_nav.py into reframework/data/re4access_nav/<MapName>.json:
--- parallel arrays x, y, z (triangle centres) and n (neighbour triangles).
+-- parallel arrays x, y, z (triangle centres) and n (neighbour triangles),
+-- and the triangle corners v and t, used to smooth the paths (M.smooth).
 -- In the running game the mesh links read as empty (observed in the demo), so
 -- the files are used instead. Checked 2026-11-29: start of chapter 1 to the
 -- hunter's lodge door, 130 triangles, 129 m. Map boundary nodes (index after
@@ -239,8 +240,8 @@ function M.find(a, b)
         b = { x = m.x[ib], y = m.y[ib], z = m.z[ib] }
     end
     expire_blocks()
-    local path, len, extra = search(m, ia, ib, b, #blocks > 0)
-    if path == nil and len == "no path" and #blocks > 0 and far_from_blocks(a, 3) then
+    local nodes, len = search(m, ia, ib, #blocks > 0)
+    if nodes == nil and len == "no path" and #blocks > 0 and far_from_blocks(a, 3) then
         -- The blocks shut every way out (2026-12-01: the doorway of a village
         -- house was blocked while the player went in for ammo; inside, every
         -- target answered "no path"). A block is a guess that a place is
@@ -248,16 +249,276 @@ function M.find(a, b)
         -- just stuck at one), forget them and search again.
         log.info("pathfind: no path with " .. #blocks .. " blocks, clearing them")
         M.clear_blocks()
-        path, len, extra = search(m, ia, ib, b, false)
+        nodes, len = search(m, ia, ib, false)
     end
-    if path == nil then return nil, len end
-    return path, len, extra + beyond
+    if nodes == nil then return nil, len end
+    local path
+    if m.v and m.t then
+        path = M.smooth(m, nodes, a, b)
+        len = M.length(path)
+    else
+        -- Old files without triangle corners: the triangle centres.
+        path = {}
+        for k, node in ipairs(nodes) do
+            -- conn: a connection between parts of the mesh (stairs, ladder, drop).
+            path[k] = { x = m.x[node], y = m.y[node], z = m.z[node], conn = m.conn[node] }
+        end
+        path[#path + 1] = { x = b.x, y = b.y, z = b.z }
+    end
+    -- beyond > 0: the path ends at the edge of this area, that much short of the target.
+    return path, len, beyond
 end
 
--- A* over the triangles of mesh m from ia to ib (end point b); with
--- use_blocks, triangles under a block are skipped.
-search = function(m, ia, ib, b, use_blocks)
-    local beyond = 0
+-- Path smoothing (2026-12-01). A path through triangle centres zigzags and
+-- turns at the middle of a triangle, so the walker cut corners into door
+-- frames and furniture. Instead the path is pulled tight through the shared
+-- edges (portals) of the triangles A* chose, the "simple stupid funnel"
+-- algorithm; its turns are at mesh corners (wall ends, door frames), and each
+-- turn is then moved AGENT_RADIUS to the outside of the bend, where that stays
+-- on the mesh. Turn points are marked corner = true; next_point never aims
+-- past one.
+-- First try (narrowing every portal at both ends) failed in the game
+-- (2026-12-01, lodge to the Crude Charm): the mesh's triangles are small, most
+-- portal ends lie in the open floor, short portals shrank to points, and the
+-- path got a "turn" every 10-30 cm.
+M.AGENT_RADIUS = 0.35     -- metres a turn is moved away from the corner
+local STEP = 1.0          -- metres between points on the straight stretches
+local MIN_TURN = math.rad(8)   -- smaller bends are not turns
+
+local function vert(m, k)
+    local o = k * 3
+    return { x = m.v[o + 1], y = m.v[o + 2], z = m.v[o + 3] }
+end
+
+-- > 0: c lies left of the line a -> b (seen from above, x and z).
+local function cross(a, b, c)
+    return (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)
+end
+
+-- Same point seen from above (portals list a mesh corner as separate tables).
+local function same(a, b)
+    return (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 < 1e-6
+end
+
+-- The edge triangle u shares with triangle v (1-based), as left and right
+-- ends seen walking from u to v; nil when they share no edge.
+function M.portal(m, u, v)
+    local su, shared = {}, {}
+    for k = 0, 2 do su[m.t[(u - 1) * 3 + k + 1]] = true end
+    for k = 0, 2 do
+        local vi = m.t[(v - 1) * 3 + k + 1]
+        if su[vi] then shared[#shared + 1] = vi end
+    end
+    if #shared ~= 2 then return nil end
+    local p, q = vert(m, shared[1]), vert(m, shared[2])
+    local cu = { x = m.x[u], z = m.z[u] }
+    local cv = { x = m.x[v], z = m.z[v] }
+    if cross(cu, cv, p) < cross(cu, cv, q) then return q, p end
+    return p, q
+end
+
+-- Funnel through the portals of the triangles tris (1-based, in order)
+-- from s to e: the turn points and e, not s.
+local function funnel(m, tris, s, e)
+    local portals = { { s, s } }
+    for k = 1, #tris - 1 do
+        local l, rt = M.portal(m, tris[k], tris[k + 1])
+        if l == nil then
+            local c = { x = m.x[tris[k + 1]], y = m.y[tris[k + 1]], z = m.z[tris[k + 1]] }
+            l, rt = c, c
+        end
+        portals[#portals + 1] = { l, rt }
+    end
+    portals[#portals + 1] = { e, e }
+    local out = {}
+    local apex, left, right = s, s, s
+    local ai, li, ri = 1, 1, 1
+    local i = 2
+    while i <= #portals do
+        local pl, pr = portals[i][1], portals[i][2]
+        local restart = false
+        -- Right side: the new right end narrows the funnel.
+        if cross(apex, right, pr) >= 0 then
+            if same(apex, right) or cross(apex, left, pr) < 0 then
+                right, ri = pr, i
+            else
+                -- Crossed over the left side: its end is a turn.
+                out[#out + 1] = { x = left.x, y = left.y, z = left.z, corner = true }
+                apex, ai = left, li
+                left, right, li, ri = apex, apex, ai, ai
+                i = ai + 1
+                restart = true
+            end
+        end
+        if not restart and cross(apex, left, pl) <= 0 then
+            if same(apex, left) or cross(apex, right, pl) > 0 then
+                left, li = pl, i
+            else
+                out[#out + 1] = { x = right.x, y = right.y, z = right.z, corner = true }
+                apex, ai = right, ri
+                left, right, li, ri = apex, apex, ai, ai
+                i = ai + 1
+                restart = true
+            end
+        end
+        if not restart then i = i + 1 end
+    end
+    -- The last turn may be the end itself: drop it.
+    local last = out[#out]
+    if last and same(last, e) then out[#out] = nil end
+    out[#out + 1] = { x = e.x, y = e.y, z = e.z }
+    return out
+end
+
+-- true when p lies inside a triangle of mesh m (seen from above) within 2 m
+-- of its height. Triangles are listed in the grid by centre; a large one
+-- reaches 2 cells out.
+local function inside(m, p)
+    local cx, cz = math.floor(p.x / 4), math.floor(p.z / 4)
+    for gx = cx - 2, cx + 2 do
+        for gz = cz - 2, cz + 2 do
+            for _, i in ipairs(m.grid[gx .. ":" .. gz] or {}) do
+                local o = (i - 1) * 3
+                local a, b, c = vert(m, m.t[o + 1]), vert(m, m.t[o + 2]), vert(m, m.t[o + 3])
+                local s1, s2, s3 = cross(a, b, p), cross(b, c, p), cross(c, a, p)
+                local eps = 1e-3
+                local ins = (s1 >= -eps and s2 >= -eps and s3 >= -eps) or (s1 <= eps and s2 <= eps and s3 <= eps)
+                if ins and math.abs(m.y[i] - p.y) < 2 then return true end
+            end
+        end
+    end
+    return false
+end
+
+local function unit(dx, dz)
+    local l = math.sqrt(dx * dx + dz * dz)
+    if l < 1e-6 then return 0, 0 end
+    return dx / l, dz / l
+end
+
+-- true when the straight line a -> b stays on mesh m (points every 0.25 m;
+-- the ends themselves are not checked: the player or a target on a shelf
+-- may be just off it).
+local function seg_inside(m, a, b)
+    local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
+    local n = math.ceil(math.sqrt(dx * dx + dz * dz) / 0.25)
+    for k = 1, n - 1 do
+        local f = k / n
+        if not inside(m, { x = a.x + dx * f, y = a.y + dy * f, z = a.z + dz * f }) then return false end
+    end
+    return true
+end
+
+-- Turns of a funnel run (pts: s, turns..., e). The funnel stays inside the
+-- triangles A* chose, which zigzag; a turn is dropped when the straight
+-- line past it stays on the mesh, and so are bends under MIN_TURN. The
+-- others move r to the outside of the bend (away from the corner the path
+-- wraps), or half that, or stay, whichever keeps both sides on the mesh.
+local function ease_turns(m, pts, r)
+    local direct = { pts[1] }
+    local i = 1
+    while i < #pts do
+        local j = #pts
+        while j > i + 1 and not seg_inside(m, pts[i], pts[j]) do j = j - 1 end
+        direct[#direct + 1] = pts[j]
+        i = j
+    end
+    local kept = { direct[1] }
+    for k = 2, #direct - 1 do
+        local p, c, n = kept[#kept], direct[k], direct[k + 1]
+        local ax, az = unit(c.x - p.x, c.z - p.z)
+        local bx, bz = unit(n.x - c.x, n.z - c.z)
+        local turn = math.abs(math.atan(ax * bz - az * bx, ax * bx + az * bz))
+        if turn >= MIN_TURN then kept[#kept + 1] = c end
+    end
+    kept[#kept + 1] = direct[#direct]
+    for k = 2, #kept - 1 do
+        local p, c, n = kept[k - 1], kept[k], kept[k + 1]
+        local ax, az = unit(c.x - p.x, c.z - p.z)
+        local bx, bz = unit(n.x - c.x, n.z - c.z)
+        local ox, oz = unit(ax - bx, az - bz)
+        for _, f in ipairs({ 1, 0.5 }) do
+            local q = { x = c.x + ox * r * f, y = c.y, z = c.z + oz * r * f, corner = true }
+            if inside(m, q) and seg_inside(m, p, q) and seg_inside(m, q, n) then
+                kept[k] = q
+                break
+            end
+        end
+    end
+    return kept
+end
+
+local function add_points(path, from, to)
+    local dx, dy, dz = to.x - from.x, to.y - from.y, to.z - from.z
+    local d = math.sqrt(dx * dx + dz * dz)
+    local n = math.floor(d / STEP)
+    for k = 1, n do
+        local f = k * STEP / d
+        if d - k * STEP < STEP * 0.5 then break end
+        path[#path + 1] = { x = from.x + dx * f, y = from.y + dy * f, z = from.z + dz * f }
+    end
+    path[#path + 1] = to
+end
+
+-- Smoothed path from a to b over the A* nodes (1-based): a, then points
+-- every STEP metres, the turns (corner) and the mesh connections (conn,
+-- stairs, ladders, drops), which split the funnel.
+function M.smooth(m, nodes, a, b)
+    local r = M.AGENT_RADIUS
+    local start = { x = a.x, y = a.y, z = a.z }
+    local path = { start }
+    local run, from = {}, start
+    local function flush(to)
+        if #run == 0 then add_points(path, from, to) return end
+        local pts = { from }
+        for _, q in ipairs(funnel(m, run, from, to)) do pts[#pts + 1] = q end
+        pts = ease_turns(m, pts, r)
+        for k = 2, #pts do add_points(path, pts[k - 1], pts[k]) end
+    end
+    -- A start or target off the mesh (an item in boxes, on a shelf; the
+    -- player against furniture): the smoothed part runs between the nearest
+    -- triangles' centres, and a straight piece joins it. Otherwise the last
+    -- line went straight at the target, through the wall in front of the
+    -- lodge's herb (2026-12-01).
+    local first, last = nodes[1], nodes[#nodes]
+    if not inside(m, a) and first <= m.count and not m.conn[first] then
+        from = { x = m.x[first], y = m.y[first], z = m.z[first] }
+        add_points(path, start, from)
+    end
+    local goal = { x = b.x, y = b.y, z = b.z }
+    local off_end = not inside(m, goal) and last <= m.count and not m.conn[last]
+    for _, node in ipairs(nodes) do
+        if m.conn[node] or node > m.count then
+            local c = { x = m.x[node], y = m.y[node], z = m.z[node], conn = true }
+            flush(c)
+            run, from = {}, c
+        else
+            run[#run + 1] = node
+        end
+    end
+    if off_end then
+        local c = { x = m.x[last], y = m.y[last], z = m.z[last] }
+        flush(c)
+        add_points(path, c, goal)
+    else
+        flush(goal)
+    end
+    return path
+end
+
+function M.length(path)
+    local len = 0
+    for k = 2, #path do
+        local p, q = path[k - 1], path[k]
+        len = len + math.sqrt((q.x - p.x) ^ 2 + (q.y - p.y) ^ 2 + (q.z - p.z) ^ 2)
+    end
+    return len
+end
+
+-- A* over the triangles of mesh m from ia to ib: the node list (1-based) and
+-- its length over the centres; with use_blocks, triangles under a block are
+-- skipped.
+search = function(m, ia, ib, use_blocks)
     local g, prev, closed = { [ia] = 0 }, {}, {}
     local heap = {}
     push(heap, dist(m, ia, ib), ia)
@@ -265,15 +526,12 @@ search = function(m, ia, ib, b, use_blocks)
     while #heap > 0 do
         local u = pop(heap)[2]
         if u == ib then
-            local path, node = {}, u
+            local nodes, node = {}, u
             while node do
-                -- conn: a connection between parts of the mesh (stairs, ladder, drop).
-                table.insert(path, 1, { x = m.x[node], y = m.y[node], z = m.z[node], conn = m.conn[node] })
+                table.insert(nodes, 1, node)
                 node = prev[node]
             end
-            path[#path + 1] = { x = b.x, y = b.y, z = b.z }
-            -- beyond > 0: the path ends at the edge of this area, that much short of the target.
-            return path, g[ib], beyond
+            return nodes, g[ib]
         end
         if not closed[u] then
             closed[u] = true
@@ -301,6 +559,7 @@ end
 -- in the lodge a cut corner led into the wall beside a doorway (2026-11-30).
 -- Stairs, ladders and drops (conn) are never passed.
 local function d2(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end
+local CORNER_REACHED = 0.8   -- metres: a turn this close counts as passed
 
 function M.next_point(path, p, min_ahead)
     min_ahead = min_ahead or 2.5
@@ -314,11 +573,14 @@ function M.next_point(path, p, min_ahead)
     local i, acc = ci, d2(path[ci], p)
     while i < #path and acc < min_ahead do
         if path[i].conn then return path[i] end
+        -- A turn of the smoothed path is walked to, not past; one the player
+        -- has reached (CORNER_REACHED) is done.
+        if path[i].corner and d2(path[i], p) > CORNER_REACHED then return path[i] end
         acc = acc + d2(path[i], path[i + 1])
         i = i + 1
     end
     local q = path[i]
-    if q.conn then return q end
+    if q.conn or q.corner then return q end
     local base = math.atan(q.x - p.x, q.z - p.z)
     local best, plen = q, acc
     for j = i + 1, #path do
@@ -329,8 +591,25 @@ function M.next_point(path, p, min_ahead)
         local diff = math.abs(math.atan(math.sin(a - base), math.cos(a - base)))
         if diff > math.rad(15) or plen > d2(r, p) * 1.1 + 0.3 then break end
         best = r
+        if r.corner then break end
     end
     return best
+end
+
+-- true when p (x, z) lies inside a triangle of the current mesh within 2 m
+-- of its height; nil without corner data. Checks that a smoothed path stays
+-- on the walkable surface.
+function M.on_triangle(p)
+    load_maps()
+    local any = false
+    for _, m in ipairs(maps) do
+        if m.v and m.t then
+            any = true
+            if inside(m, p) then return true end
+        end
+    end
+    if not any then return nil end
+    return false
 end
 
 function M.reload() maps, loaded, active_t = nil, {}, -100 end
