@@ -10,8 +10,7 @@
 -- Each setting is spoken as: name, value, then its explanation, then the
 -- position ("3 of 9"). The keys are taken from the game while the menu is
 -- open (listkeys), like the item and enemy lists.
--- Other modules add their own entries with settings_menu.register(item); the
--- local-only modules do it that way, so the public export never names them.
+-- Other modules add their own entries with settings_menu.register(item).
 local log = require("re4access.log")
 local speech = require("re4access.speech")
 local config = require("re4access.config")
@@ -66,7 +65,7 @@ local items = {
     { category = "Sounds", key = "beacon_boxes", name = "Beacons for breakable boxes", kind = "bool", default = true,
       desc = "A sharp click from the nearest wooden box on your level. Pitch follows your view: 1000 Hz when the box is level with the crosshair, an octave higher for every 8 degrees above it, lower below it. Look up or down until the click sounds like the middle pitch. Press C to aim at it." },
     { category = "Sounds", key = "hit_cues", name = "Hit sounds", kind = "bool", default = true,
-      desc = "A click when you hit an enemy, and a low tone with the words Enemy down when one dies." },
+      desc = "A click when an enemy loses health, usually from your hit, and a low tone with the words Enemy down when one dies." },
     { category = "Sounds", key = "route_tone", name = "Path tone", kind = "bool", default = false,
       desc = "Beeps that lead you along a recorded route. Higher when you face the right way, lower when you are off it. Off by default, because a tester was once led astray." },
     { category = "Sounds", name = "Sound test", kind = "action",

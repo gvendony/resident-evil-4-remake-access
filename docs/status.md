@@ -5,7 +5,7 @@
 Architecture (kept as it is):
 - Loader: REFramework v1.5.9.1 RE4 build (dinput8.dll). Game: full RE4 remake (re4.exe); the demo lives in a separate folder with git tag demo-final.
 - Native plugin (C++, CMake, src/plugin): speech through Tolk to NVDA (SAPI fallback), XAudio2 sound cues with WAV override, keyboard and mouse input, low-level hook for the physical keys, navmesh path finding (pathfind.cpp), GitHub updater.
-- Lua (src/lua, 72 files checked): 32 feature modules listed in features.lua, hot reload from re4access_main.lua. Debug-only modules load only with debug_probe. Local-only modules are listed in scripts/dev_only.txt.
+- Lua (src/lua): 34 feature modules listed in features.lua, hot reload from re4access_main.lua. Debug-only modules load only with debug_probe. Local-only modules are listed in scripts/dev_only.txt.
 - Data: data/nav (53 navigation meshes exported from the game's AI map files by tools/aimap_export), data/routes (chapter 1 route), assets/sounds (CC0 cues).
 - There is no Python application and no socket or pipe. The speech and sound run inside the game process through the plugin; dev_link.lua and remote.lua (debug only) give a file-based remote control used by scripts/rc.ps1, drive.ps1, play.ps1 and say.ps1. Python appears only in the build tools (to_nav.py, md2html.py). The plan's Python/IPC suggestion is not needed; no new architecture is introduced.
 - Language: the mod speaks English (user decision, 2026-11-28); the user guide exists in English and Hungarian.

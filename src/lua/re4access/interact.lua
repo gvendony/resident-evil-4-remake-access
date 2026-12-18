@@ -200,6 +200,8 @@ local function finish(msg)
     if msg then speech.say(msg, true) end
 end
 
+function M.on_unload() finish(nil) end
+
 local function face(pt, p)
     local d, words = orientation.where(pt.pos)
     local camera = require("re4access.camera")

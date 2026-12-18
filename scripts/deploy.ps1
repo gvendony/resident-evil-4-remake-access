@@ -15,13 +15,13 @@ if (-not (Test-Path "$GameDir\dinput8.dll")) {
 }
 
 # Refuse to deploy scripts with syntax errors.
-$luac = "$root\build\luac\luac.exe"
-if (Test-Path $luac) {
-    $scripts = @(Get-Item "$root\src\lua\re4access_main.lua") + @(Get-ChildItem "$root\src\lua\re4access" -Recurse -Filter *.lua)
-    foreach ($f in $scripts) {
-        & $luac -p $f.FullName
-        if ($LASTEXITCODE -ne 0) { Write-Error "Lua syntax error in $($f.Name)" }
-    }
+# The same compiler as scripts\check.ps1; without it nothing is deployed.
+$luac = "$root\build\Release\luac.exe"
+if (-not (Test-Path $luac)) { Write-Error "Lua syntax checker missing: $luac. Run scripts\check.ps1 once." }
+$scripts = @(Get-Item "$root\src\lua\re4access_main.lua") + @(Get-ChildItem "$root\src\lua\re4access" -Recurse -Filter *.lua)
+foreach ($f in $scripts) {
+    & $luac -p $f.FullName
+    if ($LASTEXITCODE -ne 0) { Write-Error "Lua syntax error in $($f.Name)" }
 }
 
 $running = [bool](Get-Process -Name re4demo, re4 -ErrorAction SilentlyContinue)

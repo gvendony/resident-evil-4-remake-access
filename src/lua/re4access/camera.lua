@@ -116,6 +116,8 @@ local function release_all()
     held = nil
 end
 
+M.on_unload = release_all
+
 -- Key mode: the game's own camera keys (CameraLeft/Right on the arrows by
 -- default) are held until the turn is done, so the OS pointer never moves.
 -- Yaw from camera_forward grows to the left; turning right lowers it.

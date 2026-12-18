@@ -2,7 +2,7 @@
 
 Az RE4 Access képernyőolvasós akadálymentesítő mod a Resident Evil 4-hez (a 2023-as remake Steam-es kiadásához), vak és gyengénlátó játékosoknak. A mod a képernyőolvasón keresztül felolvassa a menüket, a képernyőket és az aktatáskát, megmondja, merre vannak az ajtók, a tárgyak és az ellenségek, és oda is tud vezetni. A játékmenetet módosító segítségek külön kapcsolhatók, és többségük alapból ki van kapcsolva.
 
-Ez egy korai előzetes kiadás (0.1.6-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
+Ez egy korai előzetes kiadás (0.1.7-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
 
 ## Követelmények
 
@@ -16,7 +16,7 @@ A modot kétféleképpen lehet telepíteni, mindkettő ugyanazokat a fájlokat t
 
 ### Telepítővel (ajánlott)
 
-1. Futtasd az RE4Access-Setup-0.1.6.exe fájlt.
+1. Futtasd az RE4Access-Setup-0.1.7.exe fájlt.
 2. A telepítő megkeresi a játékot a Steam-könyvtárban. Ellenőrizd a megadott mappát: annak kell lennie, amelyikben az re4.exe van. Szükség esetén módosítsd.
 3. Fejezd be a telepítést, és indítsd a játékot a Steamből.
 
@@ -25,7 +25,7 @@ A telepítő a REFramework modbetöltőt (dinput8.dll) is felteszi, ha még ninc
 ### Zip fájlból
 
 1. Nyisd meg a játék mappáját. A Steamben: jobb gomb a Resident Evil 4-en, Kezelés, Helyi fájlok tallózása.
-2. Csomagold ki az RE4Access-0.1.6.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
+2. Csomagold ki az RE4Access-0.1.7.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
 3. Indítsd el a játékot.
 
 ### Az első indítás
@@ -122,8 +122,8 @@ A hangteszt, az útvonalhang, a frissítés, a célzás és a felvétel kapcsol�
 
 Két segítség a játék szabályait változtatja meg. Mindkettő alapból ki van kapcsolva.
 
-- Robotpilóta (Backspace menü, Fighting kategória): a mod maga céloz, lő, újratölt és késel, amíg be van kapcsolva.
-- Isten mód (Backspace menü, Other kategória): nem halhatsz meg, és a kézben tartott fegyverből nem fogy ki a lőszer.
+- Robotpilóta (Backspace menü, Fighting kategória): a mod maga céloz, lő, újratölt és késel, amíg be van kapcsolva. Menüben és fogás közben nem nyom billentyűt. A végén megmondja, hány lövés volt, hány igazolt találat és hány bizonytalan.
+- Isten mód (Backspace menü, Other kategória): nem halhatsz meg, az életerőd visszatöltődik, és a kézben tartott lőfegyver tára mindig tele. A kés eltörhet.
 
 A mod bemondja, amikor bármelyik be- vagy kikapcsol.
 

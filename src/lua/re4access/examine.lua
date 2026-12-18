@@ -60,6 +60,8 @@ end
 
 function M.active() return active end
 
+M.on_unload = release
+
 function M.on_frame()
     local t = clock.now()
     if t >= check_t then

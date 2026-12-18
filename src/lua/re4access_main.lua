@@ -11,7 +11,15 @@ local RELOAD_CHECK_FRAMES = 30
 local log, speech, config
 local features = {}  -- loaded feature modules with on_frame / on_gui_element
 
+-- Modules let go of the keys and game state they hold before they are replaced.
+local function unload_modules()
+    for _, mod in ipairs(features) do
+        if mod.on_unload then pcall(mod.on_unload) end
+    end
+end
+
 local function load_modules()
+    unload_modules()
     for name in pairs(package.loaded) do
         if name:find("^re4access%.") then package.loaded[name] = nil end
     end
@@ -71,6 +79,8 @@ re.on_pre_gui_draw_element(function(element, context)
     end
     return true
 end)
+
+if re.on_script_reset then re.on_script_reset(unload_modules) end
 
 re.on_frame(function()
     frame = frame + 1

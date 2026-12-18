@@ -82,6 +82,10 @@ local function key_event(vk, down)
     if n and n.key_event then n.key_event(vk, down) end
 end
 
+function M.on_unload()
+    if tap_frames then key_event(tap_vk, false) tap_frames = nil end
+end
+
 function M.on_frame()
     if tap_frames then
         tap_frames = tap_frames - 1
@@ -119,7 +123,9 @@ function M.on_frame()
     if t < next_check or t - last_press < GAP then return end
     next_check = t + 0.15
     local ok, err = pcall(function()
-        local pos = player():call("get_Position")
+        local pc = player()
+        if pc == nil then return end   -- title screen, loading
+        local pos = pc:call("get_Position")
         if pos == nil or busy() then return end
         local interact = require("re4access.interact")
         if not interact.prompt_shown() then return end

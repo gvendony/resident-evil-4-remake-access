@@ -1,20 +1,20 @@
 # Autonóm tesztügynök: 1. szakasz, audit (nyilvános változat)
 
-Dátum: 2026-12-18. Alapállapot: 0.1.5 verzió.
+Dátum: 2026-12-18. Alapállapot: 0.1.7 verzió.
 
 ## Mit ellenőriztem
 
-- Forrásfájlt nem módosítottam.
-- Az offline ellenőrzés (check.ps1 -NoBuild): 72 Lua fájl szintaxisa jó, 87 teszt sikeres, 0 hibás, az adatfájlok rendben. A C++ plugint most nem fordítottam újra.
-- A játék nem futott. Semmit nem igazoltam futás közben. Az utolsó ismert játékon belüli önellenőrzés 2026-12-10-i, 44 ellenőrzéssel, sikeres.
-- Az átvizsgálás kiegészítve: a korábban csak részben látott modulokat, a diagnosztikai modulokat, a teszteket, a tesztkörnyezetet, a beszédplugint, a fejlesztői szkripteket és a tools mappát is végigolvastam. Nem vizsgáltam át: a third_party mappa idegen kódját és a navigációs adatfájlok tartalmát.
+- Offline ellenőrzés (check.ps1): a C++ plugin lefordult, 76 Lua fájl szintaxisa jó, 105 teszt sikeres, 0 hibás, az adatfájlok rendben.
+- A javításokat futó játékban nem próbáltam ki.
+- A játékban eddig annyi igazolt, hogy a fájlalapú tesztcsatorna válaszol. Az utolsó teljes önellenőrzés 2026-12-10-i, 44 ellenőrzéssel, sikeres.
+- Nem vizsgáltam át: a third_party mappa idegen kódját és a navigációs adatfájlok tartalmát.
 
 ## Meglévő felépítés
 
 ### Betöltés
 
-- A re4access_main.lua tölti be a features.lua listáján szereplő, körülbelül 32 modult. Minden képkockában meghívja az on_frame és a GUI-rajzolási függvényeiket, hibavédelemmel.
-- Újratöltés: a re4access_reload.txt megváltozásakor. Leállításkori közös takarítás (billentyűk felengedése) nincs.
+- A re4access_main.lua tölti be a features.lua listáján szereplő, körülbelül 34 modult. Minden képkockában meghívja az on_frame és a GUI-rajzolási függvényeiket, hibavédelemmel.
+- Újratöltés: a re4access_reload.txt megváltozásakor. Újratöltéskor és a szkriptek alaphelyzetbe állításakor minden modul on_unload függvénye felengedi, amit tart.
 - A debug_probe beállítás külön diagnosztikai modulokat tölt be.
 
 ### Natív plugin (C++)
@@ -30,7 +30,7 @@ Dátum: 2026-12-18. Alapállapot: 0.1.5 verzió.
 - Menük és képernyők felolvasása: menu_reader, screen_reader, case_reader, gui_text.
 - Tájékozódás és célpontok: orientation (ajtók, tárgyak, objektumok, létrák, iratok, emberek, ellenségek, küldetésjelzők), interact (használható pontok).
 - Navigáció: pathfind (kinyert navmesh), route (felvett útvonalak), autowalk, camera.
-- Harc: enemies, aim_assist, qte, box_aim.
+- Harc: enemies, aim_assist, qte, box_aim, combat (robotpilóta), godmode (isten mód). Az utóbbi kettő megváltoztatja a játék szabályait, alapból kikapcsolt.
 - Hangjelzések: sound, beacons, walls, radar.
 - Egyéb: status, weapons, player_state, settings_menu, updater, config, log, selftest.
 
@@ -63,7 +63,7 @@ Dátum: 2026-12-18. Alapállapot: 0.1.5 verzió.
 - Halál- és folytatás-képernyő, mentés (írógép), kereskedő, eredményképernyő, rejtvények: a coverage.md szerint nyitottak.
 - Mentés- és ellenőrzőpont-kezelés tesztekhez: nincs.
 - Az automata járás nem ad szerkezetes eredményt, csak beszédet és naplósort.
-- Kérés-válasz protokoll azonosítókkal, időkorláttal: nincs.
+- A kérés-válasz csatorna fejlesztői változata elkészült (azonosítók, időkorlát, ping és képességlekérdezés), de állapotlekérdezés és műveletek még nincsenek benne.
 - Vészleállító és kapcsolatfigyelő: nincs.
 - Forgatókönyv-formátum, JSON jelentés, időtartam-mérés: nincs.
 - Bevitel-egyeztetés a modulok között: nincs.
@@ -113,14 +113,21 @@ Javaslat: fájlalapú JSON. A kliens ideiglenes fájlba ír, majd átnevezi, íg
 
 ## Biztonsági és stabilitási kockázatok
 
-1. Beragadt billentyűk. A camera.lua, az interact.lua és a qte.lua újratöltéskor lenyomva hagyhat billentyűt. Ha a játék vagy a szkript lefagy lenyomott billentyűnél, Lua nem tudja felengedni; ehhez a pluginban időzített felengedés kellene (C++ módosítás, javaslom a 7. szakaszban).
-2. Zavaró önműködő modulok. Az autopickup F és Escape billentyűt nyom, a qte Space-t, a célzás az egeret mozgatja, a reframework_menu menübillentyűt küld, az egér modul folyamatosan írja a menük egérfókusz-jelzőjét. Ezek meghamisíthatják a teszteredményt.
+1. Beragadt billentyűk. A rendes leállást, kikapcsolást, hibát és újratöltést a modulok kezelik. Ha viszont a játék vagy a szkript lefagy lenyomott billentyűnél, Lua nem tudja felengedni; ehhez a pluginban időzített felengedés vagy külön őrfolyamat kell (lásd lent).
+2. Zavaró önműködő modulok. A robotpilóta billentyűket küld és a kamerát mozgatja, az isten mód a játék állapotát írja, az autopickup F és Escape billentyűt nyom, a qte Space-t, a célzás az egeret mozgatja, a reframework_menu menübillentyűt küld, az egér modul folyamatosan írja a menük egérfókusz-jelzőjét. Ezek meghamisíthatják a teszteredményt.
 3. Mentések. A játék mentései a Steam userdata mappában vannak, és a Steam Cloud visszaírhatja a felhőbeli állapotot egy visszaállítás után. Tesztmentés-mechanizmus nincs. Javaslat: művelet előtt biztonsági másolat, a forgatókönyv ne mentsen, a felhőszinkront tesztidőre te kapcsold ki.
 4. Napló. A log.lua minden sornál újraírja a teljes, legfeljebb 4000 soros fájlt. Sűrű tesztnaplózás akadozást okozhat, és a régi sorok elvesznek. A tesztsubsystem saját, hozzáfűző naplót kapjon.
 5. Visszavonhatatlan játékműveletek: eladás, tárgy elhasználása, felülíró mentés, történetben továbblépés. Ezek csak kifejezetten engedélyező forgatókönyvben futhatnak.
 6. Horgok. A sdk.hook nem távolítható el. A tesztrendszer ne tegyen új horgot, vagy egyszer tegye, globális őrrel.
 7. Térképbetöltés. Ha a jelenet térképnevei nem olvashatók, az útkereső más térképekre esik vissza, ami hamis útvonalat adhat. Ezt az állapotkép jelölje.
 8. A gépedet teszt közben az ügynök használja: a játéknak előtérben kell lennie, addig nem tudsz mást csinálni rajta.
+
+### A harc modulban megmaradt korlátok
+
+- A találat következtetés, nem a játék eseménye. Igazolt találatnak az számít, ha az ellenfél életereje csökkent, egy lőszer elhagyta a fegyvert, és nem volt más látható sebzésforrás. Ami ugyanabban a 0,6 másodpercben nyom nélkül sebez, azt nem lehet megkülönböztetni.
+- Nincs ismert játékbeli jelzés az újratöltés végére. A mod a tárban megjelenő lőszerre vár, és 4 másodperc után tekinti úgy, hogy nincs tartalék.
+- Hogy a játék a lövés után azonnal csökkenti-e a lekérdezett lőszerszámot, futás közben igazolandó. Ha nem, a találatok bizonytalanként jelennek meg.
+- A találati hang minden életerő-vesztésre szól, nem csak a te ütéseidre.
 
 ## Amit nem lehet automatikusan igazolni
 
@@ -134,8 +141,8 @@ Javaslat: fájlalapú JSON. A kliens ideiglenes fájlba ír, majd átnevezi, íg
 A bonyolultság fokozatai: kicsi, közepes, nagy.
 
 1. Audit: kész, ez a dokumentum.
-2. Architektúra és protokoll leírása: kicsi.
-3. Minimális fájlalapú csatorna, kérés-azonosítókkal, tesztekkel: közepes.
+2. Architektúra és protokoll leírása: kész.
+3. Minimális fájlalapú csatorna, kérés-azonosítókkal, tesztekkel: kész.
 4. Megfigyelő mód, állapotkép és eseménynapló: közepes.
 5. Valós állapotok ellenőrzése a játékban: közepes. Futó játék és betöltött mentés kell hozzá. A fejezet és a játékállapot felderítése bizonytalan.
 6. Engedélyezőlistás műveletek: közepes.
@@ -173,13 +180,11 @@ A tesztjelentés minden mondatnál külön jelöli, meddig jutott.
 
 Sikeres beszédtesztnek legalább a 3. szint számít. Ha nincs NVDA-napló, az eredmény "nem igazolt", nem sikeres. Ha az NVDA nem fut, a Tolk a Windows beszédhangjára vált, ezt a jelentés külön jelöli.
 
-### Új megállapítások a teljes átolvasásból
+### További megállapítások
 
-- A deploy.ps1, a check.ps1 és a package.ps1 csak a re4access mappa felső szintjét kezeli. A tervezett qa/ almappa nem települne, és a szintaxist sem ellenőrizné. A szkripteket bővíteni kell.
-- A tests/mock.lua JSON-írása üres helyettesítő, a kommunikációs csatorna teszteléséhez bővíteni kell.
 - A drive.ps1 akkor is küld billentyűt, ha nem a játék van előtérben, és a down művelet lenyomva hagyhatja a billentyűt. A tesztkliens nem használhatja bevitelre.
 - Bekapcsolt debug_probe mellett a state_probe indulás után az egész jelenetet és típuslistát átvizsgálja, a gui_probe folyamatosan fájlt ír. Ez meghamisíthatja a teljesítményre és időzítésre vonatkozó teszteket.
-- A life maximumát adó függvény neve nincs igazolva (status.lua több nevet próbál), az állapotkép ezt becsültnek jelölje.
+- Az életerő maximumát adó függvény neve nincs igazolva (status.lua több nevet próbál), az állapotkép ezt becsültnek jelölje.
 
 ### Módosított sorrend
 

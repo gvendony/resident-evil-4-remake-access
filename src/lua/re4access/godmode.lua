@@ -21,36 +21,71 @@ local next_apply = 0
 local last_error = nil
 
 local function hit_point()
-    return sdk.get_managed_singleton("chainsaw.CharacterManager"):call("getPlayerContextRef()"):call("get_HitPoint")
+    local cm = sdk.get_managed_singleton("chainsaw.CharacterManager")
+    local pc = cm and cm:call("getPlayerContextRef()")
+    return pc and pc:call("get_HitPoint")   -- nil on the title screen
 end
 
-local function set_no_death(on)
-    pcall(function() hit_point():set_field(F("NoDeath"), on) end)
+-- True when god mode itself set NoDeath, kept over a script reload. A NoDeath
+-- the game had set on its own is left alone.
+local function restore_no_death()
+    if not RE4ACCESS_GODMODE_SET then return end
+    local ok = pcall(function()
+        hit_point():set_field(F("NoDeath"), false)
+    end)
+    if ok then RE4ACCESS_GODMODE_SET = nil end
+end
+
+M.on_unload = restore_no_death
+
+-- The highest health seen on this player: bought upgrades raise it above
+-- DefaultHitPoint, and health is never lowered.
+local seen_hp, seen_max = nil, 0
+
+local function heal(hp)
+    local ok, no_death = pcall(hp.get_field, hp, F("NoDeath"))
+    if ok and no_death == false then RE4ACCESS_GODMODE_SET = true end
+    hp:set_field(F("NoDeath"), true)
+    if hp ~= seen_hp then seen_hp, seen_max = hp, 0 end
+    local cur = hp:get_field(F("CurrentHitPoint"))
+    local def = hp:get_field(F("DefaultHitPoint"))
+    if type(cur) ~= "number" then return end
+    seen_max = math.max(seen_max, cur, type(def) == "number" and def or 0)
+    if cur < seen_max then hp:set_field(F("CurrentHitPoint"), seen_max) end
+end
+
+local function number_from(fn)
+    local ok, v = pcall(fn)
+    if ok and type(v) == "number" then return v end
+    return nil
+end
+
+-- Fills the magazine of the item in hand. Things without one (the knife) are
+-- left alone; the count is only ever raised.
+local function refill(item)
+    -- WeaponItem.get_CurrentAmmoMax (with parts) / forceSetAmmoCount
+    -- (observed 2026-12-01); the define's _AmmoMax as fallback.
+    local cap = number_from(function() return item:call("get_CurrentAmmoMax") end)
+    if not (cap and cap > 0) then
+        cap = number_from(function()
+            return item:get_field("<_DefaultWeaponDefine>k__BackingField"):get_field("_AmmoMax")
+        end)
+    end
+    local function count() return number_from(function() return item:get_field("_CurrentAmmoCount") end) end
+    local have = count()
+    if not (cap and cap > 0 and have) or have >= cap then return end
+    pcall(function() item:call("forceSetAmmoCount", cap) end)
+    local now = count()
+    if now and now < cap then item:set_field("_CurrentAmmoCount", cap) end
 end
 
 -- One pass: health to full, magazine to full.
 function M.apply()
     local hp = hit_point()
     if hp == nil then return end
-    hp:set_field(F("NoDeath"), true)
-    local max = hp:get_field(F("DefaultHitPoint"))
-    if type(max) == "number" and max > 0 and hp:get_field(F("CurrentHitPoint")) ~= max then
-        hp:set_field(F("CurrentHitPoint"), max)
-    end
+    heal(hp)
     local item = require("re4access.weapons").item()
-    if item ~= nil then
-        -- WeaponItem.get_CurrentAmmoMax (with parts) / forceSetAmmoCount
-        -- (observed 2026-12-01); the define's _AmmoMax and the field as fallback.
-        local okc, cap = pcall(item.call, item, "get_CurrentAmmoMax")
-        if not (okc and type(cap) == "number" and cap > 0) then
-            local def = item:get_field("<_DefaultWeaponDefine>k__BackingField")
-            cap = def and def:get_field("_AmmoMax")
-        end
-        if type(cap) == "number" and cap > 0 and item:get_field("_CurrentAmmoCount") ~= cap then
-            local okf = pcall(item.call, item, "forceSetAmmoCount", cap)
-            if not okf or item:get_field("_CurrentAmmoCount") ~= cap then item:set_field("_CurrentAmmoCount", cap) end
-        end
-    end
+    if item ~= nil then refill(item) end
 end
 
 function M.on_frame()
@@ -62,13 +97,17 @@ function M.on_frame()
         if down and not was_down and fg then
             local on = not config.get("god_mode")
             config.set("god_mode", on)
-            if not on then set_no_death(false) end
+            if not on then restore_no_death() end
             speech.say(on and "God mode on: infinite health and ammo" or "God mode off", true)
             log.info("god mode " .. tostring(on))
         end
         was_down = down
     end
-    if not config.get("god_mode") then return end
+    if not config.get("god_mode") then
+        -- Switched off some other way (the config file): tidy up all the same.
+        restore_no_death()
+        return
+    end
     local t = clock.now()
     if t < next_apply then return end
     next_apply = t + 0.1
@@ -83,8 +122,8 @@ end
 pcall(function()
     require("re4access.settings_menu").register({
         category = "Other", key = "god_mode", name = "God mode", kind = "bool", default = false,
-        desc = "Changes the game's rules: you cannot die and the weapon in your hand never runs out of ammunition.",
-        on_change = function(on) if not on then set_no_death(false) end end })
+        desc = "Changes the game's rules: you cannot die, and the gun in your hand stays loaded. The knife can still break.",
+        on_change = function(on) if not on then restore_no_death() end end })
 end)
 
 return M

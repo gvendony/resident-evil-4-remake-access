@@ -63,6 +63,12 @@ end
 
 function M.grabbed() return next(last) ~= nil end
 
+function M.on_unload()
+    if down then key(false) end
+    if shift_down then shift(false) end
+    active = false
+end
+
 function M.on_frame()
     frame = frame + 1
     -- Collected over a few frames: a GUI is not drawn on every frame.

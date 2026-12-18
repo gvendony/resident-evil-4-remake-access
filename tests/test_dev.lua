@@ -1,4 +1,4 @@
--- Tests of local development modules (not published).
+-- Tests of the combat autopilot and god mode.
 local mock = require("mock")
 local S = {}
 
@@ -9,7 +9,8 @@ function S.combat_autopilot_aims_and_fires(t)
     local player = mock.obj({ methods = { get_Position = mock.vec(0, 0, 0), get_IsHolding = true, get_IsAiming = false, get_IsCrouch = false } })
     mock.singletons["chainsaw.CharacterManager"] = mock.obj({ methods = {
         get_EnemyContextList = mock.list({ e }), ["getPlayerContextRef()"] = player } })
-    package.loaded["re4access.weapons"] = { current = function() return { name = "SG-09 R", loaded = 5, capacity = 10 } end }
+    local ammo = 5
+    package.loaded["re4access.weapons"] = { current = function() return { id = 1, name = "SG-09 R", loaded = ammo, capacity = 10 } end }
     local aim = require("re4access.aim_assist")
     local c = require("re4access.combat")
     require("re4access.config").set("combat_autopilot", true)
@@ -37,7 +38,7 @@ function S.combat_autopilot_aims_and_fires(t)
     c.on_frame()
     t.ok(pressed(0xA1), "fired on a steady aim (Right Shift)")
     t.eq(select(1, c.stats()), 1, "shot counted")
-    hp[1] = 60
+    hp[1], ammo = 60, 4
     mock.time = 2.5
     c.on_frame()
     t.eq(select(2, c.stats()), 1, "hit counted from the hit point drop")

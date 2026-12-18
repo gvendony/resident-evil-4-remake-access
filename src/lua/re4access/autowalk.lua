@@ -74,6 +74,8 @@ local function stop(message)
     if message then speech.say(message, true) end
 end
 
+function M.on_unload() stop(nil) end
+
 local function enemy_near(p)
     local ok, near = pcall(function()
         for _, e in ipairs(require("re4access.enemies").live()) do

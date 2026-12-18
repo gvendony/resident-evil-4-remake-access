@@ -39,6 +39,12 @@ local function log_pos()
     log.info(string.format("remote pos (%.2f, %.2f, %.2f) yaw %.0f", p.x, p.y, p.z, yaw))
 end
 
+function M.on_unload()
+    local n = re4access_speech
+    if current and current.key and n and n.key_event then n.key_event(current.key, false) end
+    current = nil
+end
+
 function M.on_frame()
     if not config.get("debug_probe") then return end
     local n = re4access_speech
