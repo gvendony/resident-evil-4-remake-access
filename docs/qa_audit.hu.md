@@ -7,7 +7,7 @@ Dátum: 2026-12-18. Alapállapot: 0.1.5 verzió.
 - Forrásfájlt nem módosítottam.
 - Az offline ellenőrzés (check.ps1 -NoBuild): 72 Lua fájl szintaxisa jó, 87 teszt sikeres, 0 hibás, az adatfájlok rendben. A C++ plugint most nem fordítottam újra.
 - A játék nem futott. Semmit nem igazoltam futás közben. Az utolsó ismert játékon belüli önellenőrzés 2026-12-10-i, 44 ellenőrzéssel, sikeres.
-- A fő modulokat végigolvastam. Csak részben néztem meg: a diagnosztikai (probe) modulokat, a céllista, tárgykereső, ládacélzó, vizsgálónézet, táska és állapot modulokat, valamint a tesztfájlok egy részét (ezeknél főleg a tesztneveket). Az orientation.lua elejéből nem mindent olvastam. A megvalósítás során ezeket a módosítás előtt el kell olvasni.
+- Az átvizsgálás kiegészítve: a korábban csak részben látott modulokat, a diagnosztikai modulokat, a teszteket, a tesztkörnyezetet, a beszédplugint, a fejlesztői szkripteket és a tools mappát is végigolvastam. Nem vizsgáltam át: a third_party mappa idegen kódját és a navigációs adatfájlok tartalmát.
 
 ## Meglévő felépítés
 
@@ -149,3 +149,38 @@ A bonyolultság fokozatai: kicsi, közepes, nagy.
 14. Dokumentáció: kicsi.
 
 Biztonsági sorrend: a 7. szakasz vészleállítóját javaslom a 6. szakasszal együtt elkészíteni, hogy a játékban egyetlen művelet se fusson leállító nélkül.
+
+## Kiegészítés a visszajelzés után (2026-12-18)
+
+### Vészleállítás: külön őrfolyamat
+
+A meglévő billentyűfigyelő a játék folyamatában fut, ezért összeomláskor vele együtt leáll. A biztonság nem épülhet csak rá.
+
+- Külön kis program (őr), a játéktól és a Luától független, saját billentyűfigyelővel a numerikus Delete számára.
+- Az őr felenged minden engedélyezett billentyűt és egérgombot, ha: a játék kilépett; a Lua életjele 1 másodpercnél régebbi; egy billentyű a megengedettnél tovább van lenyomva; a tesztkliens leállt; megnyomtad a numerikus Delete-et.
+- Leállás után a tiltás reteszelődik: ha a lefagyott játék magához tér, a plugin nem küldhet új lenyomást, amíg újra nem aktiválod.
+- Kétoldalú ellenőrzés: ha az őr nem él, a plugin nem fogad el tesztbevitelt, és a saját időzítőjével felenged.
+- Az őr nélkül nincs aktiválás. Próbája játék nélkül is lehetséges, szimulált lefagyással; a játékban külön is ki kell próbálni.
+
+### Beszéd: négy külön bizonyítéki szint
+
+A tesztjelentés minden mondatnál külön jelöli, meddig jutott.
+
+1. A mod kérte: a naplóban say sor van. A plugin ilyenkor még eldobhatja, mert egy megszakító üzenet kiüríti a várakozó sort.
+2. A Tolk elfogadta: a Tolk_Output igazat adott. Ma ez nem jut vissza a Luának, a hibát csak a REFramework naplója jelzi. A plugint bővíteni kell.
+3. Az NVDA feldolgozta: az NVDA bemenet/kimenet szintű naplójában megjelenik a szöveg. Ezt még ki kell próbálni. A napló a gépelést is rögzítheti, ezért csak teszt idejére kapcsoljuk be, és csak az egyező sorokat mentjük.
+4. Hallottad: ezt csak te igazolhatod.
+
+Sikeres beszédtesztnek legalább a 3. szint számít. Ha nincs NVDA-napló, az eredmény "nem igazolt", nem sikeres. Ha az NVDA nem fut, a Tolk a Windows beszédhangjára vált, ezt a jelentés külön jelöli.
+
+### Új megállapítások a teljes átolvasásból
+
+- A deploy.ps1, a check.ps1 és a package.ps1 csak a re4access mappa felső szintjét kezeli. A tervezett qa/ almappa nem települne, és a szintaxist sem ellenőrizné. A szkripteket bővíteni kell.
+- A tests/mock.lua JSON-írása üres helyettesítő, a kommunikációs csatorna teszteléséhez bővíteni kell.
+- A drive.ps1 akkor is küld billentyűt, ha nem a játék van előtérben, és a down művelet lenyomva hagyhatja a billentyűt. A tesztkliens nem használhatja bevitelre.
+- Bekapcsolt debug_probe mellett a state_probe indulás után az egész jelenetet és típuslistát átvizsgálja, a gui_probe folyamatosan fájlt ír. Ez meghamisíthatja a teljesítményre és időzítésre vonatkozó teszteket.
+- A life maximumát adó függvény neve nincs igazolva (status.lua több nevet próbál), az állapotkép ezt becsültnek jelölje.
+
+### Módosított sorrend
+
+2. architektúra és protokoll; 3. fájlcsatorna és a szkriptek bővítése; 4-5. megfigyelés és beszédbizonyíték; 6. őr és vészleállítás, játékban kipróbálva; 7. csak ezután vezérelt műveletek.
