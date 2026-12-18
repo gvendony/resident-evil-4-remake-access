@@ -1,0 +1,74 @@
+{
+ "runs": [
+  {
+   "time": "2026-12-18 03:48:37",
+   "mode": "scenarios",
+   "mod_version": "0.1.7",
+   "features": {
+    "aim_assist_head": false,
+    "auto_pickup": true,
+    "beacon_cues": true,
+    "combat_autopilot": false,
+    "debug_probe": true,
+    "enemy_cues": true,
+    "god_mode": true,
+    "hit_cues": true,
+    "qte_auto": true,
+    "sound_cues": true,
+    "wall_cues": true
+   },
+   "results": [
+    {
+     "id": "DETECT-001",
+     "name": "Reported targets agree with their positions",
+     "verdict": "pass",
+     "actual": "1 targets, every distance agrees with its position",
+     "seconds": 0.2
+    },
+    {
+     "id": "NAV-001",
+     "name": "A short step forward and back",
+     "verdict": "pass",
+     "actual": "moved 0.45 m forward and 0.44 m back",
+     "seconds": 2.0
+    },
+    {
+     "id": "NAV-002",
+     "name": "A 45 degree turn and back",
+     "verdict": "pass",
+     "actual": "turned 42.7 and 43.5 degrees for 45",
+     "seconds": 3.5
+    },
+    {
+     "id": "SPEECH-001",
+     "name": "The pause menu is read",
+     "verdict": "not_verified",
+     "actual": "the mod asked to say, on opening: ['ASSISTED. CHAPTER 1. RETURN TO GAME, 1 of 7']; on moving down: ['LOAD GAME, 2 of 7']. Whether NVDA spoke it is not known.",
+     "seconds": 7.0
+    }
+   ],
+   "decisions": {
+    "DETECT-001": "steady",
+    "NAV-001": "steady",
+    "NAV-002": "steady",
+    "SPEECH-001": "not_verified"
+   }
+  }
+ ],
+ "issues": {
+  "FUZZ-menu-not-seen-a89f4e": {
+   "id": "FUZZ-menu-not-seen-a89f4e",
+   "title": "exploratory: menu-not-seen: map: the button was pressed but the mod sees no menu",
+   "scenario": null,
+   "state": "resolved",
+   "source": "exploration",
+   "first_seen": "2026-12-18 03:58:34",
+   "times_seen": 1,
+   "last_seen": "2026-12-18 03:58:34",
+   "evidence": "map: the button was pressed but the mod sees no menu",
+   "note": "the map did not open in the game (user confirmed); not a mod fault, probably locked in this chapter",
+   "resolved": "2026-12-18 04:01:30"
+  }
+ },
+ "repro": []
+}

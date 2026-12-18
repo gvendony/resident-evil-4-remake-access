@@ -1,0 +1,45 @@
+{
+ "mode": "nearby",
+ "stopped_because": "nothing left to visit nearby",
+ "seconds": 9.2,
+ "steps": [
+  {
+   "n": 1,
+   "target": "Person",
+   "kind": "Person",
+   "from": {
+    "x": -256.66,
+    "y": 5.06,
+    "z": 26.25
+   },
+   "distance_before": 13.66,
+   "path_known": false,
+   "distance_after": 1.8,
+   "position": {
+    "x": -257.58,
+    "y": 5.82,
+    "z": 14.41
+   },
+   "moved": 11.61,
+   "prompt_shown": false
+  }
+ ],
+ "visited": 1,
+ "gave_up_on": 0,
+ "defects": [],
+ "mod_warnings": [],
+ "speech": [
+  "10 meters"
+ ],
+ "defect_reports": [],
+ "mod_version": "0.1.7",
+ "area": {
+  "objective": "See what's taking so long",
+  "maps": [
+   "NavMesh_Loc4000",
+   "NavMesh_Loc4010",
+   "NavMesh_Loc4011"
+  ]
+ },
+ "finished": "2026-12-18 03:43:46"
+}

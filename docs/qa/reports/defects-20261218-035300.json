@@ -1,0 +1,42 @@
+[
+ {
+  "id": "GAP-CHAPTER",
+  "classification": "Hiányzó funkció",
+  "severity": "Informational",
+  "category": "observation",
+  "component": "qa observer",
+  "actual": "A fejezetszám nem olvasható ki, a mező mindig nem elérhető.",
+  "suggested_fix": "Felderítés kell a játék objektumaiban.",
+  "state": "open"
+ },
+ {
+  "id": "GAP-ASHLEY",
+  "classification": "Hiányzó funkció",
+  "severity": "Informational",
+  "category": "accessibility",
+  "component": "mod",
+  "actual": "Ashley-ről a mod nem ad információt, és a megfigyelő sem.",
+  "suggested_fix": "Felderítés kell, a teljes játék megfelelő részén.",
+  "state": "open"
+ },
+ {
+  "id": "RISK-SPEECH-EVIDENCE",
+  "classification": "Lehetséges kockázat",
+  "severity": "Medium",
+  "category": "test reliability",
+  "component": "speech.lua / plugin",
+  "actual": "A beszéd tesztjei csak azt igazolják, hogy a mod kérte a mondatot; hogy az NVDA kimondta, azt a tesztrendszer nem látja.",
+  "suggested_fix": "A Tolk visszaigazolásának visszaadása a pluginból; az NVDA naplójának ellenőrzése.",
+  "state": "open"
+ },
+ {
+  "id": "RISK-INPUT-CONFLICT",
+  "classification": "Lehetséges kockázat",
+  "severity": "Low",
+  "category": "test reliability",
+  "component": "autopickup, qte, aim_assist",
+  "actual": "A mod önműködő részei is küldenek billentyűt, és egy teszt közben összekeveredhetnek vele.",
+  "suggested_fix": "Teszt idejére kikapcsolhatóvá tenni őket, és a jelentésben rögzíteni.",
+  "state": "open"
+ }
+]

@@ -53,7 +53,7 @@ Copy-Item "$refDir\dinput8.dll" $stage
 Copy-Item $dll "$rf\plugins"
 foreach ($f in "Tolk.dll", "nvdaControllerClient64.dll", "SAAPI64.dll") { Copy-Item "$root\third_party\tolk\$f" "$rf\plugins" }
 Copy-Item "$root\src\lua\re4access_main.lua" "$rf\autorun"
-# Files listed in scripts\dev_only.txt (local development only) are left out.
+# Files listed in scripts\dev_only.txt (the test hook) are left out of the player release.
 $devOnly = @()
 if (Test-Path "$PSScriptRoot\dev_only.txt") {
     $devOnly = @(Get-Content "$PSScriptRoot\dev_only.txt" | Where-Object { $_ -match "^src/lua/re4access/" } | ForEach-Object { Split-Path $_ -Leaf })

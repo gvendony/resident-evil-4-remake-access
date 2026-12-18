@@ -1,0 +1,246 @@
+{
+ "stopped_because": "plan finished",
+ "steps_done": 16,
+ "steps_planned": 16,
+ "trace": [
+  {
+   "n": 1,
+   "kind": "move",
+   "direction": "right",
+   "ms": 800,
+   "run": false,
+   "moved": 1.02
+  },
+  {
+   "n": 2,
+   "kind": "move",
+   "direction": "back",
+   "ms": 200,
+   "run": false,
+   "moved": 0.06
+  },
+  {
+   "n": 3,
+   "kind": "crouch",
+   "crouch": [
+    false,
+    false
+   ]
+  },
+  {
+   "n": 4,
+   "kind": "crouch",
+   "crouch": [
+    false,
+    false
+   ]
+  },
+  {
+   "n": 5,
+   "kind": "map",
+   "moves": 3,
+   "opened": false,
+   "said": []
+  },
+  {
+   "n": 6,
+   "kind": "move",
+   "direction": "forward",
+   "ms": 500,
+   "run": true,
+   "moved": 1.23
+  },
+  {
+   "n": 7,
+   "kind": "look",
+   "degrees": 110,
+   "turned": 108.7
+  },
+  {
+   "n": 8,
+   "kind": "move",
+   "direction": "left",
+   "ms": 400,
+   "run": false,
+   "moved": 0.21
+  },
+  {
+   "n": 9,
+   "kind": "move",
+   "direction": "right",
+   "ms": 200,
+   "run": false,
+   "moved": 0.1
+  },
+  {
+   "n": 10,
+   "kind": "move",
+   "direction": "forward",
+   "ms": 200,
+   "run": false,
+   "moved": 0.09
+  },
+  {
+   "n": 11,
+   "kind": "move",
+   "direction": "left",
+   "ms": 700,
+   "run": true,
+   "moved": 0.22
+  },
+  {
+   "n": 12,
+   "kind": "look",
+   "degrees": -95,
+   "turned": 93.7
+  },
+  {
+   "n": 13,
+   "kind": "move",
+   "direction": "left",
+   "ms": 500,
+   "run": false,
+   "moved": 0.32
+  },
+  {
+   "n": 14,
+   "kind": "look",
+   "degrees": -120,
+   "turned": 117.8
+  },
+  {
+   "n": 15,
+   "kind": "move",
+   "direction": "left",
+   "ms": 400,
+   "run": false,
+   "moved": 0.18
+  },
+  {
+   "n": 16,
+   "kind": "look",
+   "degrees": -40,
+   "turned": 38.9
+  }
+ ],
+ "findings": [
+  {
+   "oracle": "menu-not-seen",
+   "step": 5,
+   "evidence": "map: the button was pressed but the mod sees no menu"
+  }
+ ],
+ "seed": 1,
+ "plan": [
+  {
+   "kind": "move",
+   "direction": "right",
+   "ms": 800,
+   "run": false
+  },
+  {
+   "kind": "move",
+   "direction": "back",
+   "ms": 200,
+   "run": false
+  },
+  {
+   "kind": "crouch"
+  },
+  {
+   "kind": "crouch"
+  },
+  {
+   "kind": "map",
+   "moves": 3
+  },
+  {
+   "kind": "move",
+   "direction": "forward",
+   "ms": 500,
+   "run": true
+  },
+  {
+   "kind": "look",
+   "degrees": 110
+  },
+  {
+   "kind": "move",
+   "direction": "left",
+   "ms": 400,
+   "run": false
+  },
+  {
+   "kind": "move",
+   "direction": "right",
+   "ms": 200,
+   "run": false
+  },
+  {
+   "kind": "move",
+   "direction": "forward",
+   "ms": 200,
+   "run": false
+  },
+  {
+   "kind": "move",
+   "direction": "left",
+   "ms": 700,
+   "run": true
+  },
+  {
+   "kind": "look",
+   "degrees": -95
+  },
+  {
+   "kind": "move",
+   "direction": "left",
+   "ms": 500,
+   "run": false
+  },
+  {
+   "kind": "look",
+   "degrees": -120
+  },
+  {
+   "kind": "move",
+   "direction": "left",
+   "ms": 400,
+   "run": false
+  },
+  {
+   "kind": "look",
+   "degrees": -40
+  }
+ ],
+ "mod_version": "0.1.7",
+ "area": {
+  "objective": "See what's taking so long",
+  "maps": [
+   "NavMesh_Loc4000",
+   "NavMesh_Loc4010",
+   "NavMesh_Loc4011"
+  ]
+ },
+ "finished": "2026-12-18 03:58:34",
+ "defect_reports": [
+  {
+   "id": "FUZZ-menu-not-seen-a89f4e",
+   "severity": "Low",
+   "category": "exploratory: menu-not-seen",
+   "component": "mod, seen through the test bridge",
+   "area": {
+    "objective": "See what's taking so long",
+    "maps": [
+     "NavMesh_Loc4000",
+     "NavMesh_Loc4010",
+     "NavMesh_Loc4011"
+    ]
+   },
+   "classification": "Megerősítetlen megfigyelés",
+   "actual": "map: the button was pressed but the mod sees no menu",
+   "reproduction": "python tools/qa/exploratory.py --allow-input --seed 1 (step 5); not repeated yet",
+   "reliability": "seen once"
+  }
+ ]
+}

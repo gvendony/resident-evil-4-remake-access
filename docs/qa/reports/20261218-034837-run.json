@@ -1,0 +1,301 @@
+{
+ "meta": {
+  "mode": "scenarios",
+  "mod_version": "0.1.7",
+  "features": {
+   "aim_assist_head": false,
+   "auto_pickup": true,
+   "beacon_cues": true,
+   "combat_autopilot": false,
+   "debug_probe": true,
+   "enemy_cues": true,
+   "god_mode": true,
+   "hit_cues": true,
+   "qte_auto": true,
+   "sound_cues": true,
+   "wall_cues": true
+  }
+ },
+ "results": [
+  {
+   "id": "DETECT-001",
+   "name": "Reported targets agree with their positions",
+   "preconditions": "in gameplay, targets around",
+   "expected": "each distance matches the position within 1 m",
+   "verdict": "pass",
+   "actual": "1 targets, every distance agrees with its position",
+   "actions": [],
+   "seconds": 0.2,
+   "events": []
+  },
+  {
+   "id": "NAV-001",
+   "name": "A short step forward and back",
+   "preconditions": "no menu, no enemy within 20 m, room to step",
+   "expected": "over 0.2 m each way",
+   "verdict": "pass",
+   "actual": "moved 0.45 m forward and 0.44 m back",
+   "actions": [
+    {
+     "act": "move",
+     "direction": "forward",
+     "ms": 500
+    },
+    {
+     "result": "done",
+     "reason": null,
+     "moved": 0.45
+    },
+    {
+     "act": "move",
+     "direction": "back",
+     "ms": 500
+    },
+    {
+     "result": "done",
+     "reason": null,
+     "moved": 0.44
+    }
+   ],
+   "seconds": 2.0,
+   "events": [
+    {
+     "cue": "wall_bump",
+     "loop": false,
+     "played": true,
+     "seq": 170,
+     "t": 6994.5322265625,
+     "type": "sound",
+     "volume": 0.8
+    },
+    {
+     "cue": "wall_side",
+     "loop": false,
+     "pan": -1,
+     "played": true,
+     "seq": 171,
+     "t": 6994.72705078125,
+     "type": "sound",
+     "volume": 0.21
+    },
+    {
+     "cue": "wall_front",
+     "freq": 1072.8660988807678,
+     "loop": false,
+     "pan": 0.037452503044100645,
+     "played": true,
+     "seq": 172,
+     "t": 6994.72705078125,
+     "type": "sound",
+     "volume": 0.44943095970153807
+    },
+    {
+     "cue": "wall_side",
+     "loop": false,
+     "pan": -0.9192388155425119,
+     "played": true,
+     "seq": 173,
+     "t": 6994.9365234375,
+     "type": "sound",
+     "volume": 0.21
+    },
+    {
+     "cue": "wall_front",
+     "freq": 878.7457007169724,
+     "loop": false,
+     "pan": 0.7774465985308845,
+     "played": true,
+     "seq": 174,
+     "t": 6994.9365234375,
+     "type": "sound",
+     "volume": 0.39766552019119256
+    },
+    {
+     "action": "move",
+     "id": 17,
+     "menu_open": false,
+     "moved": 0.45,
+     "result": "done",
+     "seq": 175,
+     "t": 6994.97607421875,
+     "type": "action"
+    },
+    {
+     "cue": "wall_bump",
+     "loop": false,
+     "played": true,
+     "seq": 176,
+     "t": 6995.36962890625,
+     "type": "sound",
+     "volume": 0.8
+    },
+    {
+     "cue": "wall_side",
+     "loop": false,
+     "pan": -1,
+     "played": true,
+     "seq": 177,
+     "t": 6995.796875,
+     "type": "sound",
+     "volume": 0.21
+    },
+    {
+     "action": "move",
+     "id": 18,
+     "menu_open": false,
+     "moved": 0.44,
+     "result": "done",
+     "seq": 178,
+     "t": 6995.8291015625,
+     "type": "action"
+    }
+   ]
+  },
+  {
+   "id": "NAV-002",
+   "name": "A 45 degree turn and back",
+   "preconditions": "no menu, no enemy within 20 m",
+   "expected": "within 8 degrees of 45 each way",
+   "verdict": "pass",
+   "actual": "turned 42.7 and 43.5 degrees for 45",
+   "actions": [
+    {
+     "act": "look",
+     "degrees": 45
+    },
+    {
+     "result": "done",
+     "reason": null,
+     "moved": 0.0
+    },
+    {
+     "act": "look",
+     "degrees": -45
+    },
+    {
+     "result": "done",
+     "reason": null,
+     "moved": 0.0
+    }
+   ],
+   "seconds": 3.5,
+   "events": [
+    {
+     "action": "look",
+     "id": 19,
+     "menu_open": false,
+     "moved": 0.0,
+     "result": "done",
+     "seq": 179,
+     "t": 6997.0537109375,
+     "type": "action"
+    },
+    {
+     "action": "look",
+     "id": 20,
+     "menu_open": false,
+     "moved": 0.0,
+     "result": "done",
+     "seq": 180,
+     "t": 6998.63916015625,
+     "type": "action"
+    }
+   ]
+  },
+  {
+   "id": "SPEECH-001",
+   "name": "The pause menu is read",
+   "preconditions": "in gameplay, no enemy within 20 m",
+   "expected": "speech on opening and on moving down, heard through NVDA; the menu closes again",
+   "verdict": "not_verified",
+   "actual": "the mod asked to say, on opening: ['ASSISTED. CHAPTER 1. RETURN TO GAME, 1 of 7']; on moving down: ['LOAD GAME, 2 of 7']. Whether NVDA spoke it is not known.",
+   "actions": [
+    {
+     "act": "press",
+     "button": "cancel"
+    },
+    {
+     "result": "done",
+     "reason": null,
+     "moved": 0.0
+    },
+    {
+     "act": "press",
+     "button": "down"
+    },
+    {
+     "result": "done",
+     "reason": null,
+     "moved": 0.0
+    },
+    {
+     "act": "press",
+     "button": "cancel"
+    },
+    {
+     "result": "done",
+     "reason": null,
+     "moved": 0.0
+    }
+   ],
+   "seconds": 7.0,
+   "events": [
+    {
+     "action": "press",
+     "id": 21,
+     "menu_open": false,
+     "moved": 0.0,
+     "result": "done",
+     "seq": 181,
+     "t": 7000.337890625,
+     "type": "action"
+    },
+    {
+     "evidence": "requested",
+     "interrupt": true,
+     "plugin_ready": true,
+     "seq": 182,
+     "t": 7000.5771484375,
+     "text": "ASSISTED. CHAPTER 1. RETURN TO GAME, 1 of 7",
+     "type": "speech"
+    },
+    {
+     "action": "press",
+     "id": 22,
+     "menu_open": true,
+     "moved": 0.0,
+     "result": "done",
+     "seq": 183,
+     "t": 7003.25634765625,
+     "type": "action"
+    },
+    {
+     "evidence": "requested",
+     "interrupt": true,
+     "plugin_ready": true,
+     "seq": 184,
+     "t": 7003.42138671875,
+     "text": "LOAD GAME, 2 of 7",
+     "type": "speech"
+    },
+    {
+     "action": "press",
+     "id": 23,
+     "menu_open": true,
+     "moved": 0.0,
+     "result": "done",
+     "seq": 185,
+     "t": 7005.42529296875,
+     "type": "action"
+    }
+   ]
+  }
+ ],
+ "decisions": {
+  "DETECT-001": "steady",
+  "NAV-001": "steady",
+  "NAV-002": "steady",
+  "SPEECH-001": "not_verified"
+ },
+ "repeats": []
+}

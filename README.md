@@ -33,6 +33,10 @@ Read the user guide for installation, keys and settings:
 - `docs/` user guides, discovered game API (`game-api.md`) and development status.
 - `installer/` Inno Setup script; `scripts/package.ps1` builds the zip and the installer.
 
+## Testing and feedback
+
+Players who want to test the mod and share their opinion can use the optional test system (`src/lua/re4access/qa`, `tools/qa`): it watches the game, sends a few limited and logged keys, and writes reports that say what was measured and what could not be verified. It is not part of the normal installer. See `docs/qa/TESTER_GUIDE.md` (Hungarian: `TESTER_GUIDE.hu.md`), build the tester package with `scripts/package_tester.ps1`, and report with the "Test report" issue template. Real example reports are in `docs/qa/reports`.
+
 Building: Visual Studio Build Tools (x64) with CMake, then `powershell -ExecutionPolicy Bypass -File scripts\package.ps1`. Inno Setup 6 is needed for the installer.
 
 This repository contains no game code or assets.
