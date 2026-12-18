@@ -118,6 +118,12 @@ end
 
 M.on_unload = release_all
 
+-- Drops a turn under way.
+function M.cancel()
+    release_all()
+    snap, level = nil, nil
+end
+
 -- Key mode: the game's own camera keys (CameraLeft/Right on the arrows by
 -- default) are held until the turn is done, so the OS pointer never moves.
 -- Yaw from camera_forward grows to the left; turning right lowers it.

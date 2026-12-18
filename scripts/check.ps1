@@ -50,6 +50,13 @@ if ($Filter) { $args2 += $Filter }
 & $lua @args2 | ForEach-Object { Write-Output $_ }
 if ($LASTEXITCODE -ne 0) { $failed += "tests" }
 
+# Checks of local development tools, when present.
+foreach ($local in Get-ChildItem "$root\tools\*\*\check.ps1" -ErrorAction SilentlyContinue) {
+    Step "local tool: $($local.Directory.Name)"
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $local.FullName -Root $root | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $failed += $local.Directory.Name }
+}
+
 Step "data files"
 $badjson = 0
 foreach ($f in @(Get-ChildItem "$root\data\routes\*.json" -ErrorAction SilentlyContinue) + @(Get-ChildItem "$root\data\nav\*.json" -ErrorAction SilentlyContinue)) {

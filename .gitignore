@@ -9,3 +9,4 @@ decompiled/
 third_party/bin/
 third_party/downloads/
 dist/
+__pycache__/

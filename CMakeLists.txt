@@ -25,3 +25,9 @@ set_target_properties(lua_cli PROPERTIES OUTPUT_NAME lua)
 add_executable(luac_cli "${CMAKE_SOURCE_DIR}/third_party/lua/src/luac.c")
 target_link_libraries(luac_cli PRIVATE lua54)
 set_target_properties(luac_cli PROPERTIES OUTPUT_NAME luac)
+
+# Local development tools, when present (not part of the public repository).
+file(GLOB LOCAL_TOOLS "${CMAKE_SOURCE_DIR}/tools/*/*/local.cmake")
+foreach(local ${LOCAL_TOOLS})
+    include("${local}")
+endforeach()
