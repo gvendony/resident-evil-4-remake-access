@@ -25,6 +25,13 @@ M.COMMANDS = {
         return { mod_version = require("re4access.version"), commands = names, actions = actions,
             blocked = controller.blocked() }
     end,
+    -- Speech and a log line, nothing else: it sends no input and changes no game state.
+    announce = function(_, params)
+        local ok, err = require("re4access.qa.status").announce(params.kind, params.text, params.result)
+        if not ok then return { announced = false, reason = err } end
+        return { announced = true }
+    end,
+    status_report = function() return require("re4access.qa.status").snapshot() end,
     act = function(_, params)
         local p = {}
         for k, v in pairs(params) do if k ~= "action" then p[k] = v end end
@@ -41,6 +48,11 @@ end
 
 -- Allowed parameters of a command; a command not listed takes none.
 local PARAMS = {
+    announce = {
+        kind = function(v) return type(v) == "string" and require("re4access.qa.status").KINDS[v] ~= nil end,
+        text = function(v) return type(v) == "string" and #v <= 400 end,
+        result = function(v) return type(v) == "string" and require("re4access.qa.status").RESULTS[v] == true end,
+    },
     events = { since = function(v) return math.type(v) == "integer" and v >= 0 end },
 }
 

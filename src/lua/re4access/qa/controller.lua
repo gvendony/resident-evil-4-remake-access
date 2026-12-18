@@ -13,17 +13,56 @@ local M = {}
 local GUARD_FILE = "re4access_qa/guard.json"
 local GUARD_SILENCE = 1.0     -- seconds without a new beat: the guard is gone
 local TAP_FRAMES = 4
-local MAX_MOVE_MS, MAX_WALK_S = 3000, 8
+local MAX_MOVE_MS, MAX_WALK_S, MAX_SHOOT_S = 3000, 8, 6
+local VK_HOLD, VK_SHOT = 0xA3, 0xA1     -- Right Ctrl raises the weapon, Right Shift fires
+local FOCUS, HIT_WAIT, SHOOT_RANGE = 0.6, 0.7, 25
 
 local MOVE = { forward = 0x57, back = 0x53, left = 0x41, right = 0x44 }
 local VK_SHIFT = 0xA0
+local VK_INTERACT = 0x46     -- F, only through open_door (never through press: F also decides in menus)
+local DOOR_RANGE, DOOR_PROMPT_S, DOOR_LOCKED_S = 3.0, 8.0, 30.0
 local BUTTONS = {
-    interact = 0x46, confirm = 0x0D, cancel = 0x1B, up = 0x26, down = 0x28, left = 0x25, right = 0x27,
+    cancel = 0x1B, up = 0x26, down = 0x28, left = 0x25, right = 0x27,
     inventory = 0x09, map = 0x56, reload = 0x52, crouch = 0x45, quickturn = 0x51,
 }
+-- Not here on purpose: Enter and F. In a menu they choose (the game's Decide
+-- keys are Space, F and Enter), which can sell, use or overwrite a save, and
+-- the mod cannot always tell a menu from a prompt. A client cannot authorise
+-- them: nothing the client sends proves that the user agreed.
+-- The mod's own navigation keys, as the user has bound them (config names):
+-- a letter or F1-F12. The test presses the key, so the binding is tested too.
+local NAV_KEYS = { face = "target_face_key", follow = "target_face_key" }
+local function nav_vk(which)
+    local name = config.get(NAV_KEYS[which])
+    if type(name) ~= "string" then return nil end
+    if #name == 1 and name:match("%a") then return name:upper():byte() end
+    local f = name:match("^F(%d+)$")
+    if f and tonumber(f) >= 1 and tonumber(f) <= 12 then return 0x70 + tonumber(f) - 1 end
+    return nil
+end
+
 local USER_KEYS = { 0x57, 0x41, 0x53, 0x44, 0x20, 0x1B, 0x25, 0x26, 0x27, 0x28 }
+local ENEMY_BLOCK = 20     -- metres: no test input with an enemy this near
 local TARGET_KINDS = { Objective = true, Door = true, Item = true, Object = true, Ladder = true,
     Document = true, Person = true }
+
+-- Automatic features that send keys or move the camera by themselves. While a
+-- test session runs they are paused through a temporary hold on the setting
+-- (config.hold: in memory only, the user's file is never written), announced
+-- once, and given back when the session ends, the guard stops, the script
+-- reloads or the user opens the mod's settings menu.
+-- The automatic quick time events are NOT paused: they answer a grab or a
+-- prompt the player could die in. A test never runs through one; it stops
+-- instead (see enemy_near and grabbed in M.blocked).
+local PAUSE = {
+    { key = "auto_pickup", name = "auto pick up" },
+    { key = "aim_assist_head", name = "head aim assist" },
+    { key = "combat_autopilot", name = "combat autopilot" },
+}
+local THREAT_QUIET = 3.0
+local threat_at = -100
+local paused = nil       -- names of the features paused now, or nil
+local announced = false
 
 local guard = { beat = nil, seen = -100, state = nil, reason = nil }
 local job = nil       -- the running action
@@ -49,6 +88,33 @@ local function where()
     return ok and v or nil
 end
 
+-- Distance of the nearest live enemy within ENEMY_BLOCK, or nil. Read at most
+-- four times a second.
+local enemy_cache = { t = -1, d = nil }
+-- The user has switched on "Test combat": fights are allowed, with the
+-- weapon raised and fired by the test (the combat autopilot stays off).
+local function combat_on() return config.stored("qa_test_combat") == true end
+
+local function enemy_near()
+    local now = clock.now()
+    if now - enemy_cache.t < 0.25 then return enemy_cache.d end
+    enemy_cache.t, enemy_cache.d = now, nil
+    pcall(function()
+        local p = where()
+        if p == nil then return end
+        for _, e in ipairs(require("re4access.enemies").live()) do
+            local d = math.sqrt((e.pos.x - p.x) ^ 2 + (e.pos.z - p.z) ^ 2)
+            if d < ENEMY_BLOCK and (enemy_cache.d == nil or d < enemy_cache.d) then enemy_cache.d = d end
+        end
+    end)
+    return enemy_cache.d
+end
+
+local function grabbed()
+    local q = package.loaded["re4access.qte"]
+    return q ~= nil and q.grabbed ~= nil and q.grabbed() == true
+end
+
 local function read_guard()
     local g = json.load_file(GUARD_FILE)
     if type(g) ~= "table" or g.beat == nil then return end
@@ -71,6 +137,9 @@ end
 function M.blocked()
     if config.get("qa_test_input") ~= true then return "test input is off in the settings menu" end
     if not guard_ready() then return "the guard is not armed" end
+    local d = not combat_on() and enemy_near()
+    if d then return string.format("an enemy is %.0f m away", d) end
+    if grabbed() then return "a grab or quick time event is happening" end
     local n = native()
     if not (n and n.is_foreground and n.is_foreground()) then return "the game is not in the foreground" end
     if n.physical_key_down then
@@ -91,6 +160,10 @@ local function release()
     elseif job.kind == "walk" then
         local walk = package.loaded["re4access.autowalk"]
         if walk and walk.active() then walk.on_unload() end
+    elseif job.kind == "shoot" and job.target then
+        local aim = package.loaded["re4access.aim_assist"]
+        -- Only the target this action set: a queue the user chose stays.
+        if aim and aim.queue_size() == 1 and aim.in_queue(job.target) == 1 then aim.set_queue({}) end
     end
 end
 
@@ -101,13 +174,68 @@ local function finish(result, reason)
     if before and after then
         moved = math.floor(math.sqrt((after.x - before.x) ^ 2 + (after.z - before.z) ^ 2) * 100 + 0.5) / 100
     end
-    events.record({ type = "action", id = job.id, action = job.kind, result = result, reason = reason,
-        moved = moved, menu_open = menu_open() })
-    log.info(string.format("qa: action %d %s %s%s", job.id, job.kind, result, reason and (": " .. reason) or ""))
+    -- Whatever fails below, the action ends: it must never stay "busy".
+    local id, kind, extra = job.id, job.kind, job.extra
     job = nil
+    pcall(function()
+        local e = { type = "action", id = id, action = kind, result = result, reason = reason,
+            moved = moved, menu_open = menu_open() }
+        for k, v in pairs(extra or {}) do e[k] = v end
+        events.record(e)
+        log.info(string.format("qa: action %d %s %s%s", id, kind, result, reason and (": " .. reason) or ""))
+    end)
+    -- A tester following by ear must hear that input stopped, and why.
+    if result ~= "done" then
+        pcall(function()
+            require("re4access.qa.status").announce("error",
+                string.format("%s %s%s", kind, result, reason and (": " .. reason) or ""))
+        end)
+    end
 end
 
 function M.abort(reason) finish("aborted", reason or "stopped") end
+
+-- Names of the features the test has paused (empty when none).
+function M.paused() return paused or {} end
+
+local function pause_features()
+    if paused ~= nil then return end
+    paused = {}
+    for _, f in ipairs(PAUSE) do
+        if config.stored(f.key) == true then
+            config.hold("qa", f.key, false)
+            paused[#paused + 1] = f.name
+        end
+    end
+    if #paused > 0 then
+        local text = table.concat(paused, ", ")
+        log.info("qa: paused for the test: " .. text)
+        events.record({ type = "qa_paused", features = paused })
+        if not announced then
+            announced = true
+            require("re4access.speech").say("Test input on. Paused during the test: " .. text, true)
+        end
+    end
+end
+
+local function restore_features(quiet)
+    if paused == nil then return end
+    config.release("qa")
+    local count = #paused
+    paused = nil
+    if count > 0 then
+        log.info("qa: automatic features given back as the user set them")
+        events.record({ type = "qa_restored" })
+        if not quiet then require("re4access.speech").say("Test input off. Automatic features are back.", true) end
+    end
+    if not quiet then announced = false end
+end
+
+-- Everything the test changed, undone.
+function M.on_unload()
+    M.abort("scripts reloaded")
+    restore_features(true)
+end
 
 local function hold(vk)
     job.held[vk] = true
@@ -123,12 +251,78 @@ local START = {
         if p.run then hold(VK_SHIFT) end
     end,
     press = function(p)
-        local menu = menu_open()
-        -- Choosing in a menu can sell, use or overwrite a save.
-        if p.button == "confirm" and p.authorized ~= true then return "confirm needs authorized = true" end
-        if p.button == "interact" and menu then return "interact is not pressed in a menu" end
+        local vk = p.button == "face" and nav_vk("face") or BUTTONS[p.button]
+        if vk == nil then return "that key is not bound in the mod's settings" end
         job.frames = TAP_FRAMES
-        hold(BUTTONS[p.button])
+        hold(vk)
+    end,
+    -- The mod's own navigation, used as a player uses it: the follow key held
+    -- (the camera follows the path) and forward held. No auto walk.
+    follow = function(p)
+        if menu_open() then return "a menu is open" end
+        local vk = nav_vk("follow")
+        if vk == nil then return "the follow key is not bound in the mod's settings" end
+        job.until_t = clock.now() + p.seconds
+        hold(vk)
+        hold(MOVE.forward)
+    end,
+    -- Opens the door the player stands at. F is also "Decide" in menus, so it is
+    -- sent only here, with every condition below; press cannot send it.
+    open_door = function()
+        if menu_open() then return "a menu is open" end
+        local target = require("re4access.orientation").selected_target()
+        if target == nil or target.kind ~= "Door" or target.pos == nil then return "the selected target is not a door" end
+        local pos = where()
+        if pos == nil then return "no player" end
+        local d = math.sqrt((target.pos.x - pos.x) ^ 2 + (target.pos.z - pos.z) ^ 2)
+        if d > DOOR_RANGE then return string.format("the door is %.1f m away, more than %.0f m", d, DOOR_RANGE) end
+        -- A lock is no reason to refuse: with the key in the bag, F opens the door.
+        -- Without it F only opens the key item list, which the client closes with
+        -- Escape. What the mod knows about the lock goes into the result.
+        local okl, lock, needs = pcall(function() return require("re4access.interact").lock_near(target.pos, 2.5) end)
+        local said_locked = false
+        -- The game offered it: the mod read the prompt ("F or Enter") a moment ago.
+        local prompted, now = false, clock.now()
+        for i = #RE4ACCESS_QA_EVENTS.list, 1, -1 do
+            local e = RE4ACCESS_QA_EVENTS.list[i]
+            if now - e.t > DOOR_LOCKED_S then break end
+            if e.type == "speech" and type(e.text) == "string" then
+                if e.text:lower():find("locked", 1, true) then said_locked = true end
+                if now - e.t <= DOOR_PROMPT_S and e.text:match("^F or Enter") then prompted = true end
+            end
+        end
+        if not prompted then return "the game is not offering to open a door (no \"F or Enter\" prompt)" end
+        job.extra = { door = target.name, distance = math.floor(d * 10 + 0.5) / 10,
+            lock_data = (okl and lock) and (needs and tostring(needs) or true) or nil,
+            said_locked = said_locked or nil }
+        pcall(function() require("re4access.qa.status").announce("action", "opening the door") end)
+        job.frames = TAP_FRAMES
+        hold(VK_INTERACT)
+    end,
+    shoot = function(p)
+        if not combat_on() then return "test combat is off in the settings menu" end
+        if menu_open() then return "a menu is open" end
+        local w = require("re4access.weapons").current()
+        if not (w and w.capacity and w.capacity > 0) then return "no gun in hand" end
+        if not (w.loaded and w.loaded > 0) then return "the gun is empty" end
+        local pos = where()
+        if pos == nil then return "no player" end
+        local enemies, best, best_d = require("re4access.enemies"), nil, nil
+        for _, e in ipairs(enemies.live()) do
+            local d = math.sqrt((e.pos.x - pos.x) ^ 2 + (e.pos.z - pos.z) ^ 2)
+            if d <= SHOOT_RANGE and math.abs(e.pos.y - pos.y) < 3 and enemies.visible(e.ctx) ~= false
+                and (best_d == nil or d < best_d) then best, best_d = e, d end
+        end
+        if best == nil then return "no enemy in sight within " .. SHOOT_RANGE .. " m" end
+        -- The aim assist has one target list: the user's own choice is not replaced.
+        if require("re4access.aim_assist").queue_size() > 0 then return "a target list is set; clear it first" end
+        job.target, job.phase, job.t0 = best.ctx, "aim", clock.now()
+        job.until_t = job.t0 + p.seconds
+        job.offset, job.settle = p.offset or 0.10, p.settle or 0.25
+        job.extra = { distance = math.floor(best_d * 10 + 0.5) / 10, weapon = w.name, ammo_before = w.loaded,
+            offset_limit = job.offset, settle = job.settle, fired = false }
+        hold(VK_HOLD)
+        require("re4access.aim_assist").set_queue({ best.ctx })
     end,
     look = function(p)
         if menu_open() then return "a menu is open" end
@@ -148,16 +342,20 @@ local function integer(v, lo, hi) return math.type(v) == "integer" and v >= lo a
 
 -- kind -> { param -> check }, every parameter required unless listed in OPTIONAL.
 M.PARAMS = {
-    move = { direction = function(v) return MOVE[v] ~= nil end, ms = function(v) return integer(v, 50, MAX_MOVE_MS) end,
+    move = { direction = function(v) return type(v) == "string" and MOVE[v] ~= nil end, ms = function(v) return integer(v, 50, MAX_MOVE_MS) end,
         run = function(v) return type(v) == "boolean" end },
-    press = { button = function(v) return BUTTONS[v] ~= nil end,
-        authorized = function(v) return type(v) == "boolean" end },
+    press = { button = function(v) return type(v) == "string" and (BUTTONS[v] ~= nil or v == "face") end },
+    follow = { seconds = function(v) return integer(v, 1, MAX_WALK_S) end },
     look = { degrees = function(v) return type(v) == "number" and math.abs(v) >= 1 and math.abs(v) <= 180 end },
     walk = { seconds = function(v) return integer(v, 1, MAX_WALK_S) end },
-    select = { kind = function(v) return TARGET_KINDS[v] == true end, index = function(v) return integer(v, 1, 30) end },
+    select = { kind = function(v) return type(v) == "string" and TARGET_KINDS[v] == true end, index = function(v) return integer(v, 1, 30) end },
+    shoot = { seconds = function(v) return integer(v, 1, MAX_SHOOT_S) end,
+        offset = function(v) return type(v) == "number" and v >= 0.02 and v <= 0.5 end,
+        settle = function(v) return type(v) == "number" and v >= 0.1 and v <= 1.0 end },
+    open_door = {},
     stop = {},
 }
-M.OPTIONAL = { run = true, authorized = true }
+M.OPTIONAL = { run = true, offset = true, settle = true }
 
 -- Returns result, or nil, code, message.
 function M.request(kind, p)
@@ -195,11 +393,72 @@ function M.request(kind, p)
     return { action_id = next_id }
 end
 
+local function hp_of(ctx)
+    local ok, v = pcall(function() return ctx:call("get_HitPoint"):call("get_CurrentHitPoint") end)
+    if ok and type(v) == "number" then return v end
+    return nil
+end
+
+local function loaded_now()
+    local ok, w = pcall(function() return require("re4access.weapons").current() end)
+    return ok and w and w.loaded or nil
+end
+
+-- Raise, wait for a steady aim on the head, fire once, look at what happened.
+-- The thresholds are the caller's (offset in metres, settle in seconds): the
+-- data it returns is what the aim can be calibrated with.
+function M.shoot_step()
+    local now = clock.now()
+    local aim = require("re4access.aim_assist")
+    local x = job.extra
+    if menu_open() then return finish("aborted", "a menu opened") end
+    if job.phase == "aim" then
+        if not hp_of(job.target) then return finish("done", "the enemy is gone") end
+        local fresh = aim.aim_error_t and now - aim.aim_error_t < 0.2 and not aim.aim_blocked
+            and (aim.is_aiming == nil or aim.is_aiming())
+        if fresh and aim.aim_offset and aim.aim_offset <= job.offset then
+            job.steady = job.steady or now
+        else
+            job.steady = nil
+        end
+        if job.steady and now - job.steady >= job.settle and now - job.t0 >= FOCUS then
+            x.offset_at_fire, x.aim_error_at_fire = aim.aim_offset, aim.aim_error
+            x.distance_at_fire, x.hp_before = aim.aim_dist, hp_of(job.target)
+            x.seconds_to_fire = math.floor((now - job.t0) * 100 + 0.5) / 100
+            x.fired = true
+            send(VK_SHOT, true)
+            job.held[VK_SHOT] = true
+            job.phase, job.frames, job.watch_until = "fired", TAP_FRAMES, now + HIT_WAIT
+        elseif now >= job.until_t then
+            x.best_offset = aim.aim_offset
+            finish("done", "no steady aim in time")
+        end
+    elseif job.phase == "fired" then
+        job.frames = job.frames - 1
+        if job.frames == 0 then
+            send(VK_SHOT, false)
+            job.held[VK_SHOT] = nil
+        end
+        if now >= job.watch_until then
+            local hp, ammo = hp_of(job.target), loaded_now()
+            x.hp_after, x.ammo_after = hp, ammo
+            local dropped = hp ~= nil and x.hp_before ~= nil and hp < x.hp_before
+            local round = ammo ~= nil and x.ammo_before ~= nil and ammo < x.ammo_before
+            -- The same evidence as the combat autopilot: damage and a round gone.
+            x.outcome = (hp == nil and "uncertain, the enemy can no longer be read")
+                or (dropped and round and "hit")
+                or (dropped and "uncertain, no round seen leaving")
+                or (round and "missed, no damage seen") or "uncertain, nothing seen"
+            finish("done")
+        end
+    end
+end
+
 local function step()
     local why = M.blocked()
     -- A press of Escape or an arrow by the action itself is not the user.
     if why then return finish("aborted", why) end
-    if job.kind == "press" then
+    if job.kind == "press" or job.kind == "open_door" then
         job.frames = job.frames - 1
         if job.frames <= 0 then finish("done") end
     elseif job.kind == "move" then
@@ -211,11 +470,28 @@ local function step()
     elseif job.kind == "walk" then
         if not require("re4access.autowalk").active() then return finish("done", "auto walk ended") end
         if clock.now() >= job.until_t then finish("done", "time limit") end
+    elseif job.kind == "follow" then
+        if menu_open() then return finish("aborted", "a menu opened") end
+        if clock.now() >= job.until_t then finish("done") end
+    elseif job.kind == "shoot" then
+        M.shoot_step()
     end
 end
 
 function M.on_frame()
     pcall(read_guard)
+    -- With an enemy near or a grab the user needs the automatic features: they
+    -- come back at once, and are paused again only after 3 quiet seconds.
+    local now = clock.now()
+    if (not combat_on() and enemy_near()) or grabbed() then threat_at = now end
+    local session = config.stored("qa_test_input") == true and guard_ready() and now - threat_at > THREAT_QUIET
+    if not session then
+        pcall(restore_features, false)
+    elseif RE4ACCESS_LIST_OPEN == true then
+        pcall(restore_features, true)     -- the user is in the settings menu: their values show
+    else
+        pcall(pause_features)
+    end
     if job == nil then return end
     local ok, err = pcall(step)
     if not ok then finish("aborted", tostring(err)) end

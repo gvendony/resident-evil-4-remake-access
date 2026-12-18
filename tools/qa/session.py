@@ -37,6 +37,18 @@ class Game:
             raise Stopped("the game did not answer")
         return r
 
+    def announce(self, kind, text, result=None):
+        """Has the mod say and log a short status line (kinds: started, scenario, action,
+        result, error, recovery, completed). Best effort: a failed announcement never
+        disturbs a test, and it sends no input to the game."""
+        params = {"kind": kind, "text": str(text)[:140]}
+        if result:
+            params["result"] = result
+        try:
+            self.client.request("announce", params)
+        except Exception:
+            pass
+
     def state(self):
         r = self.ask("state")
         if not r.get("ok"):
@@ -106,9 +118,12 @@ class NotReady(Exception):
 
 
 @contextlib.contextmanager
-def armed(directory, wait=120, ready_check=None):
+def armed(directory, wait=120, observe_near=False):
     """Yields (client, game) once the guard is armed and the game is in front
-    with no menu open. Stops a guard started here, and the heartbeat, on exit."""
+    with no menu open. Stops a guard started here, and the heartbeat, on exit.
+    With observe_near the game also counts as ready while an enemy is near or a
+    grab is happening (the mod then refuses all input by itself, so only
+    observation can run)."""
     client = C.Client(directory)
     if client.status() is None:
         raise NotReady("not connected: is the game running with the Test bridge on?")
@@ -132,15 +147,23 @@ def armed(directory, wait=120, ready_check=None):
     try:
         game = Game(client)
         end, good, why = time.monotonic() + wait, 0, "no answer"
+        told, said_at = None, 0.0
         while good < 3:
             r = client.request("capabilities")
             why = r["result"].get("blocked") if r and r.get("ok") else "no answer"
+            if observe_near and why and (why.startswith("an enemy is") or why.startswith("a grab")):
+                why = None
             if why is None:
                 state = game.state()["interaction"]
                 if state["menu_open"].get("value") or state["mod_list_open"].get("value"):
                     why = "a menu is open"
             good = good + 1 if why is None else 0
+            # A tester who cannot see the terminal hears why nothing happens yet.
+            if why is not None and (why != told or time.monotonic() - said_at > 60):
+                game.announce("action", "waiting for the game: " + str(why))
+                told, said_at = why, time.monotonic()
             if time.monotonic() > end:
+                game.announce("error", "test not started, the game was not ready: " + str(why))
                 raise NotReady("not ready: " + str(why))
             time.sleep(0.7)
         yield client, game

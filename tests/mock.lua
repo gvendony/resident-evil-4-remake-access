@@ -10,6 +10,7 @@ local M = {}
 
 M.root = nil         -- repository root, set by run.lua
 M.said = {}          -- { text, interrupt } spoken through the plugin
+M.said_voice = {}    -- { text, voice, interrupt } spoken with a separate SAPI voice
 M.keys = {}          -- vk -> true while "held"
 M.physical = {}      -- vk -> true while the user holds it (physical_key_down)
 M.singletons = {}    -- managed singletons by type name
@@ -170,6 +171,10 @@ function M.install()
         screen_reader = function() return "mock" end,
         speak = function(text, interrupt) M.said[#M.said + 1] = { text = text, interrupt = interrupt } end,
         silence = function() end,
+        speak_voice = function(text, voice, interrupt)
+            M.said_voice[#M.said_voice + 1] = { text = text, voice = voice, interrupt = interrupt }
+            return true
+        end,
         is_foreground = function() return true end,
         park_mouse = function() return true end,
         mouse_move = function(dx, dy) M.native_calls[#M.native_calls + 1] = { "mouse_move", dx, dy } end,
@@ -194,6 +199,7 @@ function M.take_said()
     local out = {}
     for i, s in ipairs(M.said) do out[i] = s.text end
     M.said = {}
+    M.said_voice = {}
     return table.concat(out, " | ")
 end
 
@@ -296,6 +302,16 @@ function M.reset()
     M.native_calls, M.captured, M.capture_queue, M.scene_components = {}, nil, {}, {}
     M.time = 0
     M.install()
+end
+
+-- A game restart: the Lua modules and globals are gone, the files stay.
+function M.reset_modules_keep_files()
+    for name in pairs(package.loaded) do
+        if name:find("^re4access") then package.loaded[name] = nil end
+    end
+    for k in pairs(_G) do
+        if type(k) == "string" and k:find("^RE4ACCESS_") then _G[k] = nil end
+    end
 end
 
 return M

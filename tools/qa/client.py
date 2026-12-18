@@ -4,7 +4,7 @@ Usage: python client.py [--game-dir DIR] [--timeout S] status|ping|capabilities|
        python client.py guard-start|guard-status|stop
        python client.py arm [--seconds S]   (stays running: it is the client's heartbeat)
        python client.py act move direction=forward ms=500 [run=true]
-       python client.py act press button=interact | look degrees=45 | walk seconds=5
+       python client.py act press button=cancel | look degrees=45 | walk seconds=5
        python client.py act select kind=Door index=1 | stop
 Exit code: 0 ok, 1 the game answered with an error, 2 no answer / not connected.
 """
@@ -133,7 +133,7 @@ def arm(directory, seconds):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="RE4 Access test bridge client")
-    ap.add_argument("command", choices=["status", "ping", "capabilities", "state", "events",
+    ap.add_argument("command", choices=["status", "ping", "capabilities", "state", "events", "status_report", "announce",
                                          "guard-start", "guard-status", "arm", "stop", "act"])
     ap.add_argument("rest", nargs="*", help="for act: the action and name=value pairs")
     ap.add_argument("--seconds", type=float, default=60.0, help="how long arm keeps the heartbeat")
@@ -171,6 +171,10 @@ def main(argv=None):
         print(json.dumps({"connected": True, **status}))
         return 0
     params = {"since": args.since} if args.command == "events" else None
+    if args.command == "announce":
+        if len(args.rest) < 2:
+            ap.error("announce needs a kind and a text")
+        params = {"kind": args.rest[0], "text": " ".join(args.rest[1:])}
     if args.command == "act":
         if not args.rest:
             ap.error("act needs an action")

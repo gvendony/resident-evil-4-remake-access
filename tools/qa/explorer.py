@@ -172,7 +172,9 @@ def main(argv=None):
         with armed(directory, args.wait) as (client, game):
             state = game.state()
             area = {"objective": state["game"]["objective"].get("value"), "maps": state["game"]["area_maps"].get("value")}
+            game.announce("started", f"exploration, mode {args.mode}")
             result = explore(game, args.mode, args.budget, args.max_steps)
+            game.announce("completed", "exploration over")
             version = client.request("capabilities")["result"]["mod_version"]
     except NotReady as e:
         print(e)

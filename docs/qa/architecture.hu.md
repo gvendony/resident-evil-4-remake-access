@@ -65,13 +65,17 @@ Hely: a játék mappájában reframework/data/re4access_qa/.
 
 ## Műveletek (act)
 
-Feltételek, képkockánként ellenőrizve: a Test input beállítás be van kapcsolva (csak a játékos tudja, játékindításkor mindig kikapcsolt), az őr él és élesített, a játék van előtérben, a játékos nem nyom W, A, S, D, Space, Escape vagy nyíl billentyűt. Ha bármelyik megszűnik, minden azonnal felenged.
+Feltételek, képkockánként ellenőrizve: a Test input beállítás be van kapcsolva (csak a játékos tudja, játékindításkor mindig kikapcsolt), az őr él és élesített, a játék van előtérben, a játékos nem nyom W, A, S, D, Space, Escape vagy nyíl billentyűt, 20 méteren belül nincs élő ellenfél, és nem zajlik elkapás vagy gyors reakciós esemény (QTE). Ha bármelyik megszűnik, minden azonnal felenged. Az ellenfél- és elkapás-tiltás a modban van, nem a kliensben, ezért kézzel összeállított kérés sem kerüli meg.
 
 - move: direction (forward, back, left, right), ms 50-3000, run elhagyható.
-- press: button (interact, confirm, cancel, up, down, left, right, inventory, map, reload, crouch, quickturn). A confirm csak authorized=true mellett, mert eladhat vagy mentést írhat felül. Az interact menüben nem nyomható.
+- press: button (cancel, up, down, left, right, inventory, map, reload, crouch, quickturn, face). A face a mod saját navigációs billentyűje (target_face_key, alapból N, ugyanaz, amit a felhasználó is használ): a mod a kijelölt célpont felé fordít, hangjelzést ad és bemondja a távolságot. A billentyűt a te beállításod szerint nyomja, tehát a kötést is teszteli; ha nincs kötve, megtagadja.
+- open_door (2026-12-18, a felhasználó jóváhagyásával): az egyetlen hely, ahol az F-et küldi a rendszer. A press továbbra sem tud F-et, Entert vagy döntő gombot küldeni (interact, confirm, f, decide: bad_params), mert menüben ugyanezek jóváhagynak. Az open_door csak akkor indul, ha mind igaz: a Test input be van kapcsolva, az őr él, a játék elöl van, nincs menü, nincs elkapás és (harc nélkül) nincs ellenfél a közelben, a kijelölt célpont ajtó és legfeljebb 3 méterre van, és a mod az elmúlt 8 másodpercben kimondta a játék ajánlatát ("F or Enter"). Egy rövid F-lenyomás, naplózva (melyik ajtó, milyen távolságból), és a tesztelő a Noémi hangon hallja: "Action: opening the door". A play.py ajtónál, amikor a játék felajánlja, megnyitja, és legfeljebb kétszer próbálkozik ugyanazzal az ajtóval. Zárt ajtót is megpróbál (2026-12-18, a felhasználó kérésére): ha megvan a kulcs, az F kinyitja az ajtót. Az open_door eredménye elmondja, mit tudott a mod a zárról (lock_data: a játék zár-adata, said_locked: a mod kimondta, hogy zárt). Ha nincs kulcs, az F csak a kulcstárgyak lapját nyitja meg (a kulcslap bezárása lent). Az ajtót ilyenkor a play.py elhagyja, bemondja, mi hiányzik, és csak akkor próbálja újra, ha a mod beszédében kulcs megszerzésére utaló szöveg jelenik meg (play.key_news: a "key" szó, kivéve az útvonal-sorokat, a kulcstárgy-fület és a zárt-ajtó figyelmeztetést). Ez a szóhasználatból tippelés, nem leltárolvasás: a mod nem tud leltárat olvasni. Ha a teszt egy zárt ajtót kinyit, azt a Noémi hang bemondja ("was locked and opened with the key"). Valódi játékban a kulcsos nyitás még nem futott, és a teszt maga nem vesz fel tárgyat (az F más célra nem küldhető).
+- Kulcslap bezárása: ha egy kulcsot kérő tárgyra vagy ajtóra az F megnyitja a kulcstárgyak lapját, a play.py az open_door után ellenőrzi, nyitva van-e menü, és Escape-pel (press cancel) bezárja, legfeljebb háromszor. Közben bemondja a Noémi hangon: "the key item list opened, closing it with Escape". Ha a menü nem zárul be, a futás megáll ("a menu is still open after Escape"), mert a teszt nem találgat menüben. Valódi játékban még nem futott.
+- follow: seconds 1-8. A mod "tartsd a követő gombot" navigációja, ahogy egy játékos használja: a követő billentyű (target_face_key, alapból N) és az előre (W) együtt lenyomva, a kamera követi az utat. Nem az automata járás. Az Enter és az F szándékosan nincs a listán: menüben választanak (a játék Decide gombjai a Szóköz, az F és az Enter), ezzel eladhatnának, tárgyat használhatnának vagy mentést írhatnának felül, és a mod nem mindig tudja megkülönböztetni a menüt a felszólítástól. A korábbi confirm és interact gomb, valamint az authorized paraméter megszűnt: a kliens saját állítása nem bizonyítja a felhasználó jóváhagyását. Ismeretlen gomb, szám, nem szöveges érték vagy ismeretlen paraméter bad_params hibát ad.
 - look: degrees -180 és 180 között, a mod kamerafordításával.
 - select: kind és index; célpontot jelöl ki a járáshoz, billentyűt nem küld.
 - walk: seconds 1-8; a mod automata járása a kijelölt célpontig.
+- shoot: seconds 1-6, offset (0,02-0,5 méter, alapérték 0,10), settle (0,1-1,0 másodperc, alapérték 0,25). Csak bekapcsolt Test combat mellett, kézben lévő, töltött fegyverrel (nem késsel) és látótávolságon belüli ellenféllel. Felemeli a fegyvert (jobb Ctrl), a fejcélzással a legközelebbi ellenfél fejére fordul, megvárja, hogy a célzás a megadott távolságon belül maradjon a settle ideig (és legalább 0,6 másodperc teljen el), egyszer lő (jobb Shift), 0,7 másodperc múlva megméri az eredményt, és mindent felenged. A robotpilóta ebben nem vesz részt. Az eredmény eseménye a mért adatokat tartalmazza: távolság, a lövéskori eltérés a fejtől, az ellenfél életereje és a töltények száma előtte és utána, és az ítélet: hit (sebzés és eltűnt töltény), "missed, no damage seen", vagy "uncertain" (a bizonyíték nem elég); ha a célzás nem lett elég stabil, fired=false és a legjobb elért eltérés. Ha a felhasználónak van kijelölt céllistája, a művelet megtagadja, hogy ne írja felül.
 - stop: azonnal leállít.
 
 Egyszerre egy művelet fut. A válasz action_id-t ad; az eredmény az events között jelenik meg (type action, result done vagy aborted, reason, moved méterben, menu_open). A done azt jelenti, hogy a bevitel lefutott, nem azt, hogy a teszt sikeres.
@@ -82,6 +86,26 @@ Egyszerre egy művelet fut. A válasz action_id-t ad; az eredmény az events kö
 
 Nincs egérművelet (célzás, lövés) ebben a szakaszban.
 
+## Harc (Test combat)
+
+Egy harci helyzetben a kliens állítása nem bizonyítja a felhasználó beleegyezését, ezért külön kapcsoló kell a játékban: Backspace, Other, Test combat. Minden játékmenet elején kikapcsolt, és csak bekapcsolt Test input mellett működik. Bekapcsolva az ellenfél miatti tiltás nem érvényes (a harc lehetséges), az elkapás miatti tiltás viszont igen: elkapásnál a játékos veszi át. A robotpilóta nem kapcsol be, a beállításaid nem változnak. A felfedező és a forgatókönyv-futtató ettől függetlenül megáll ellenfélnél; a harcot a play.py viszi.
+
+```
+python tools/qa/play.py --allow-play [--budget 300] [--offset 0.10] [--settle 0.25] [--min-health 0.4]
+```
+
+A play.py a mod saját navigációjával megy (célpont kijelölése, face, follow; automata járás nélkül), és ha ellenfél van látótávolságon belül, lő (előbb újratölt, ha üres; késsel nem harcol; túl közel lévő ellenfelnél hátralép). Megáll, ha az életerő a maximum --min-health aránya alá esik, elkapás van, menü nyílik, eltűnik a játékos, elfogy az idő, vagy az őr leáll (numerikus Delete). Jelentése (build/qa-reports/play-*.json) lépésenként a célpontot, a távolságot előtte és utána, és azt, amit a mod közben bemondott (például hogy "Blocked"); lövésenként tartalmazza a mért adatokat, és a kalibrációs összesítés a találatokat, mellélövéseket és bizonytalanokat távolság és lövéskori eltérés szerint csoportosítja. Az offset és a settle paraméterrel különböző értékek próbálhatók, és a jelentések összevethetők.
+
+A játék a játék közben maga ment: tarts másolatot a mentéseidről.
+
+## Automatikus funkciók szüneteltetése
+
+A mod saját, bevitelt küldő vagy kamerát mozgató funkciói összekeveredhetnének a teszt billentyűivel. Amíg élő teszt-munkamenet van (a Test input be, az őr élesített), három beállítás ideiglenesen kikapcsolt: auto_pickup (automata felvétel), aim_assist_head (fejcélzás) és combat_autopilot (harci robotpilóta). Ez csak memóriában történik (config.hold), a beállításfájlod nem módosul, tehát összeomlás után sem marad kikapcsolva semmi. A bekapcsolásnál a mod egyszer bemondja, mit szüneteltet, a visszaadásnál is ("Test input off. Automatic features are back."), és a napló és az események is rögzítik (qa_paused, qa_restored). Csak az szünetel, ami nálad be volt kapcsolva.
+
+Visszaadja őket: a munkamenet vége, az őr leállása, a szkriptek újratöltése, a mod beállítás menüjének megnyitása (ott a valódi értékeid látszanak), és ha ellenfél kerül 20 méteren belülre vagy elkapás van (3 nyugodt másodperc után szünetelnek újra). A gyors reakciós események (qte_auto) automatikus válaszát soha nem szünetelteti, mert egy elkapásban a játékos meghalhatna: ilyenkor inkább a teszt áll le.
+
+Az állapotkép mod.features mezője a te tárolt beállításaidat mutatja, a mod.paused_by_test azt, mi szünetel éppen.
+
 ## Forgatókönyvek
 
 ```
@@ -89,7 +113,12 @@ python tools/qa/scenarios.py --list
 python tools/qa/scenarios.py
 python tools/qa/scenarios.py NAV-001 NAV-002
 python tools/qa/scenarios.py --allow-walk
+python tools/qa/scenarios.py COMBAT-002 --allow-enemies
 ```
+
+Forgatókönyvek: DETECT-001 (célpontok), NAV-001 (lépés), NAV-002 (fordulás), SPEECH-001 (pauzemenü), NAV-003 (séta célpontig, --allow-walk), NAV-004 (kijelölt célpont egyezik), COMBAT-001 (a kézben lévő fegyver olvasása), COMBAT-002 (ellenfelek távolsága és életereje), SAFETY-001 (az automatikus funkciók szünetelnek, a beállításod változatlan), QTE-001 (elkapáskor a bevitel megtagadva és a QTE-válasz nem szünetel), ASHLEY-001. A megfigyelő forgatókönyvek (COMBAT, SAFETY, QTE, ASHLEY, NAV-004) nem küldenek billentyűt, ezért a --allow-enemies mellett ellenfél vagy elkapás közben is futnak, a bevitelt küldők ilyenkor not_run ítéletet kapnak.
+
+Mi ad not_run ítéletet, és miért nem sikeres: nincs kézben fegyver (COMBAT-001), nincs ellenfél (COMBAT-002), nincs bekapcsolt automatikus funkció (SAFETY-001), nincs elkapás (QTE-001, ilyet biztonságosan nem lehet kiváltani), nincs kijelölt célpont (NAV-004). Az ASHLEY-001 jelenleg mindig not_run, mert a megfigyelő nem lát semmit Ashley-ről; ha lesz adat, az ítélet not_verified, amíg nem készül hozzá ellenőrzés.
 
 A futtató elindítja az őrt, élesít, megvárja, hogy a játék legyen elöl zárt menüvel, lefuttatja a forgatókönyveket, majd leállítja az őrt. A jelentés a build/qa-reports mappába kerül: forgatókönyvenként azonosító, előfeltétel, műveletek, elvárt és tényleges eredmény, ítélet, időtartam, események.
 
@@ -141,6 +170,30 @@ A regress az összes forgatókönyvet lefuttatja, a bukókat kétszer ismétli, 
 ## Integráció a rendes játékkal (13. szakasz)
 
 A tests/test_qa_integration.lua ellenőrzi: kikapcsolt Test bridge mellett semmit nem rögzít és nem küld; bekapcsolva a naplózás és a hangok viselkedése nem változik; a dupla telepítés nem duplázza az eseményeket; minden játékmenet kikapcsolt Test inputtal indul, de a szkript újratöltése a játékmenet közben nem kapcsolja ki; kikapcsolt állapotban nem megy ki billentyű. A nyilvános kiadásban a tesztrendszer nincs benne (publish.ps1 tiltja).
+
+## Hallható állapot és napló
+
+Cél: a tesztelő a játék ablakában maradva hallja, mit csinál a tesztkliens. A modul a qa/status.lua, a meglévő beszéd- (speech.say, azaz Tolk és az NVDA, a plugin tartaléka a SAPI) és naplórészeket használja újra.
+
+- Parancsok: announce (kind: started, scenario, action, result, error, recovery, completed; text legfeljebb 140 karakter; result a result fajtához: pass, fail, not_run, not_verified, error, skipped) és status_report (csak olvas). Az announce csak beszél és naplóz: nem küld billentyűt, nem változtat játékállapotot. A szöveg tisztítva és rövidítve kerül a beszédbe, soha nem fut le. Ismeretlen fajta vagy eredmény bad_params.
+- Tömör: a started, scenario, result, error, recovery és completed mindig elhangzik; az action sor legfeljebb 4 másodpercenként (a naplóba mind bekerül). A beszéd sorba áll, nem szakít félbe másik beszédet. A játék hangját nem érinti: a beszéd az NVDA-n át megy, nem a játék hangcsatornáján.
+- Napló: reframework/data/re4access_qa/status_log.txt, soronként "2026-12-18 04:58:12 [kind] szöveg", legfeljebb 1000 sor, NVDA-val olvasható sima szöveg. Újratöltéskor is megmarad.
+- Lekérdezés: F10 (qa_status_key, csak ha a Test bridge be van kapcsolva) vagy a menü Other / Test status pontja felolvassa, fut-e teszt, melyik forgatókönyv, mi az utolsó művelet, az eredmények összesítését és az utolsó hibát. Kérésre félbeszakíthat. Kliensről: client.py status_report.
+- Hang: a bejelentések külön SAPI-hangon szólnak (qa_voice, alapból "Noemi"; a plugin speak_voice függvénye a telepített hangok azonosítójában és nevében keres), nem az NVDA hangján, így nem téveszthetők össze a mod saját beszédével. Ha a hang nincs meg, vagy a plugin régi, a szöveg az NVDA-n át hangzik el, nem vész el. A naplóba "voice:" sorként kerül, nem "say:" sorként, így a beszédbizonyítékot (SPEECH-001) nem szennyezi. Az F10 felolvasása is ezen a hangon megy. Az új plugin csak zárt játéknál telepíthető; lefordítva és a Lua-tesztekkel (modellezett hang) ellenőrizve van. Valódi játékban 2026-12-18-án a felhasználó meghallgatta: a Noémi hang szólalt meg, a hangerő megfelelő volt.
+- Kikapcsolás: Other / Test announcements (alapból be). Kikapcsolva nincs beszéd, a napló marad.
+- Automatikus hibahang: ha egy művelet nem "done"-nal végződik (megszakadt, őr leállt, fókusz elveszett), a mod maga is bemondja "Error: ..." szöveggel, a kliens működésétől függetlenül.
+- A kliens (scenarios, play, explorer, exploratory) elindulásnál, forgatókönyvenként, eredménynél, hibánál, helyreállításnál (újratöltés, hátralépés, feladott cél) és végén jelent. Várakozás közben is mondja, miért nem indul (például hogy a játék nincs elöl). Az announce hibája soha nem zavar tesztet.
+- Nem függ a játék ablakának fókuszától: a beszéd és a fájl háttérben is működik. Valódi játékban igazolva 2026-12-18: a játék háttérben volt, a hat bejelentés megérkezett és a napló kitöltődött. Hogy a beszédet hallani lehetett, azt a felhasználó mondhatja meg.
+
+## Háttérbeli bemenet: vizsgálat (2026-12-18)
+
+A kérdés: küldhet-e a híd műveletet az előtérben nem lévő játéknak, a játék saját bemenet-kezelésén át?
+
+- A rendszerszintű SendInput az előtérben lévő ablaknak megy, ezért a plugin nem küld, ha a játék nincs elöl (ez a biztonsági szabály, nem változott).
+- PostMessage próba (valódi játék, háttérben): egy tartott W billentyű-üzenet a játékablaknak 1,5 másodpercig. A játékos nem mozdult (0,0 méter). A játék tehát nem a Windows-üzenetekből olvassa a gombokat. Ez az út nem működik.
+- Játékbeli eszköz: a via.hid.KeyboardDevice isDown, isTrigger, isRelease, isRepeat, isChange függvényei és az AsyncBufferedState megvan (típuskivonat: re4access_types.txt). Elvileg egy hook ezek visszatérési értékét felülírhatná.
+- Passzív próba (qa/input_probe.lua, csak számol, semmit nem ír felül): háttérben a játék képkockái futnak (kb. 60 per másodperc), de az isDown, isTrigger és isRelease hívások száma 0 volt. Ez kétféleképpen magyarázható: a játék háttérben nem olvassa a billentyűzetet, vagy ezeket a függvényeket sosem hívja (más úton olvas). Az előtéri összehasonlító mérés nélkül ez nem dönthető el.
+- Következtetés: háttérbeli bemenet nem igazolt, és nem épült be. Nem adtam hozzá álbemenetet. A meglévő billentyű- és egérvezérlés (előtérben, őrprogrammal) változatlanul a tartalék és az egyetlen valódi út.
 
 ## Az állapotkép mezői
 
@@ -195,7 +248,8 @@ Kilépési kód: 0 siker, 1 a játék hibát válaszolt, 2 nincs válasz vagy ni
 - Nincs hálózat.
 - Nincs Lua futtatás és nincs fájlútvonal a protokollban.
 - A kérés legfeljebb 4096 bájt.
-- A kapcsolat elvesztése ebben a szakaszban veszélytelen, mert nincs lenyomott billentyű. A műveletek előtt elkészül az őrprogram (QA audit, kiegészítés).
+- A bevitel allowlistes: csak a fenti gombok és értékek mennek át, minden paramétert a protokoll ellenőriz. A megerősítés és a használat gombja nem küldhető.
+- A felengedés minden hibaesetben megtörténik: hibás művelet, időtúllépés, a kliens eltűnése, az őr leállása, a játék fókuszvesztése, szkript-újratöltés; az eredményt rögzítő rész hibája sem hagyja az akciót "foglaltnak". A játék lefagyását és összeomlását az őrprogram kezeli, a Lua nem tud felengedni, ha nem fut.
 
 ## Vészleállító őrprogram
 
@@ -238,7 +292,12 @@ A controller csak élő (frissülő beat) és éles őr mellett küld, és képk
 ## Még nem igazolt a játékban
 
 - NAV-003 (sétálás célpontig) külön futtatva; elakadás-kezelés valódi elakadásnál; leállás ellenfél láttán; felengedés tényleges játékfagyásnál.
-- A press parancs interact, inventory és map gombja; a select valódi többcélpontos helyzetben.
+- A press parancs inventory és map gombja; a select valódi többcélpontos helyzetben.
+- A Lua-oldali tesztek (tests/test_combat_safety.lua) mind utánzott játékkal futnak: a fegyvertípusok, az újratöltés, a kés, a találatszámlálás és a megszakítások döntési szabályait ellenőrzik, nem a valódi játékbeli viselkedést. Valódi játékban egyik sem igazolt.
+- Valódi játékban igazolva (2026-12-18, 0.1.7 + a mostani szkriptek): az automata felvétel szünetelt a teszt alatt, a mod bemondta ("Test input on. Paused during the test: auto pick up"), a futás végén visszaadta ("Test input off. Automatic features are back."), a beállításfájlban az auto_pickup végig igaz maradt (SAFETY-001 sikeres). COMBAT-001 sikeres (SG-09 R, 10 töltény). A confirm gomb a játékban bad_params hibát ad. Not_run: COMBAT-002 (nincs ellenfél), QTE-001 (nincs elkapás), ASHLEY-001 (nincs adat), NAV-004 (nincs kijelölt célpont).
+- Önálló játék (play.py, 2026-12-18, 94 másodperc): a játékos a bejárat környékén 54 métert sétált egy tárgy felé (9 lépés, a távolság 54-ről 2,6 méterre csökkent), majd egy ajtó felé indult (47-ről 13 méterre), és ott állt le, mert a játék elvesztette az előteret (a felhasználó átváltott). A leállás és a felengedés a tervezett módon történt, az automata funkciók visszakerültek. Ellenfelet nem talált, ezért a shoot művelet a valódi játékban még nem futott: se lövés, se találat, se kalibrációs adat nincs.
+- A séta közben a naplóban megjelent egy valódi hiba: "box beacon: box_aim.lua:49: attempt to get length of a sol.REManagedObject*" (ez már 02:37-kor is előfordult). A doboz-jelzés ilyenkor nem működött. Javítva (a lista hossza nélkül is olvassa az elemeket), de a javítás csak szintaxisra és a meglévő tesztekre van ellenőrizve, a valódi játékban nem.
+- Még nem igazolva a valódi játékban: az ellenfél- és elkapás-tiltás, a fejcélzás és a robotpilóta szüneteltetése (nálad ki voltak kapcsolva), COMBAT-002, QTE-001 és NAV-004 tényleges futása.
 - Az ellenfelek mezői valódi harcban; a menü állapot megnyitott menünél az inventory és a térkép esetén.
 - Az 0.1.7 harci, isten módos és újratöltési javításai (a kiadás nem játékban tesztelt).
 - A kapcsolat szkript-újratöltés és pályabetöltés közben; a beállítás megmaradása újraindítás után.

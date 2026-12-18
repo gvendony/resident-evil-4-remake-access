@@ -24,9 +24,9 @@ STATIC = [
      "actual": "A beszéd tesztjei csak azt igazolják, hogy a mod kérte a mondatot; hogy az NVDA kimondta, azt a tesztrendszer nem látja.",
      "suggested_fix": "A Tolk visszaigazolásának visszaadása a pluginból; az NVDA naplójának ellenőrzése."},
     {"id": "RISK-INPUT-CONFLICT", "classification": "Lehetséges kockázat", "severity": "Low",
-     "category": "test reliability", "component": "autopickup, qte, aim_assist",
-     "actual": "A mod önműködő részei is küldenek billentyűt, és egy teszt közben összekeveredhetnek vele.",
-     "suggested_fix": "Teszt idejére kikapcsolhatóvá tenni őket, és a jelentésben rögzíteni."},
+     "category": "test reliability", "component": "qte, interact, examine, camera",
+     "actual": "A teszt idejére szünetel az automata felvétel, a fejcélzás és a harci robotpilóta (memóriában, a beállításfájl változatlan), és ellenfélnél vagy elkapásnál a teszt áll le. A QTE-válasz szándékosan nem szünetel, és más modulok (használat, megvizsgálás, kamera) csak a játékos gombjára indulnak, de a teszt billentyűit ezek sem ismerik fel. Valódi játékban nem igazolt.",
+     "suggested_fix": "Valódi játékban ellenőrizni a SAFETY-001 és QTE-001 forgatókönyvvel."},
 ]
 
 

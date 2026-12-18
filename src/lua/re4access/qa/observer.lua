@@ -6,7 +6,7 @@
 -- Reading only: nothing here sends input or writes game state.
 local M = {}
 
-local MAX_ENEMIES, MAX_TARGETS, TARGET_RANGE = 20, 30, 40
+local MAX_ENEMIES, MAX_TARGETS, TARGET_RANGE = 20, 30, 120   -- 120 m: the range of the select action
 
 local function num(v)
     if type(v) == "number" and v == v and v > -math.huge and v < math.huge then return v end
@@ -146,7 +146,7 @@ function M.snapshot()
     local okm, menu = pcall(function() return module("menu_reader").menu_active() end)
     menu = okm and menu == true
     local features = {}
-    for _, key in ipairs(FEATURES) do features[key] = module("config").get(key) end
+    for _, key in ipairs(FEATURES) do features[key] = module("config").stored(key) end
     local loaded = {}
     for name in pairs(package.loaded) do
         local short = name:match("^re4access%.(.+)$")
@@ -164,9 +164,10 @@ function M.snapshot()
             prompt_shown = confirmed(function() return module("interact").prompt_shown() end),
             menu_open = confirmed(function() return menu end),
             mod_list_open = confirmed(function() return RE4ACCESS_LIST_OPEN == true end),
+            grabbed = confirmed(function() return module("qte").grabbed() end),
         },
         ashley = unavailable("the mod has no support for her yet"),
-        mod = { features = features, modules = loaded },
+        mod = { features = features, modules = loaded, paused_by_test = module("qa.controller").paused() },
     }
 end
 

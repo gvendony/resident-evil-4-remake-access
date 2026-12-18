@@ -48,6 +48,8 @@ local defaults = {
     aim_assist_head = false, target_scope = "room", tracker_range = 80,
     -- Keys given up on 2026-12-02 (the settings menu does these now); "" = unbound.
     aim_assist_key = "", auto_pickup_key = "",
+    qa_voice = "Noemi",      -- SAPI voice for the test status messages ("" = the screen reader)
+    qa_status_key = "F10",   -- reads the test status aloud (only while the test bridge is on)
     beacon_cues = true, beacon_range = 10, beacon_volume = 0.6,
     beacon_items = true, beacon_doors = true, beacon_ladders = true, beacon_crates = true, beacon_boxes = true,
     nav_tone = true, nav_hold = true,    -- navigation key (N): direction tone, hold to follow
@@ -69,7 +71,31 @@ if type(loaded) == "table" then
 end
 json.dump_file(path, values)
 
-function M.get(key) return values[key] end
+local held_by = {}
+local overrides = {}
+
+function M.get(key)
+    if held_by[key] ~= nil then return overrides[key] end
+    return values[key]
+end
+
+-- Temporary values that win over the stored ones and are never saved: the
+-- test system uses them to pause automatic input (a lost session leaves the
+-- user's file as it was). `owner` names who asked, so only that one lifts it.
+
+function M.hold(owner, key, value)
+    held_by[key] = owner
+    overrides[key] = value
+end
+
+function M.release(owner)
+    for key, who in pairs(held_by) do
+        if who == owner then held_by[key], overrides[key] = nil, nil end
+    end
+end
+
+-- The value the user stored, ignoring any hold.
+function M.stored(key) return values[key] end
 
 -- Changes a setting and saves the file.
 function M.set(key, value)

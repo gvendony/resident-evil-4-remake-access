@@ -46,8 +46,21 @@ local function find_boxes(p)
         sdk.find_type_definition("via.SceneManager"), "get_CurrentScene()")
     local found = scene:call("findComponents(System.Type)", sdk.typeof("chainsaw.GmWoodBox"))
     local out = {}
-    for i = 0, #found do
-        local box = found[i]
+    -- Sometimes a managed array that has no Lua length (seen 2026-12-18:
+    -- "attempt to get length of a sol.REManagedObject*"): read its elements.
+    local arr, last = found, nil
+    local okn, n = pcall(function() return #found end)
+    if okn and type(n) == "number" then
+        last = n
+    else
+        local oke, e = pcall(function() return found:get_elements() end)
+        if not (oke and type(e) == "table") then return out end
+        arr = {}
+        for i, v in ipairs(e) do arr[i - 1] = v end
+        last = #e - 1
+    end
+    for i = 0, last do
+        local box = arr[i]
         if box then
             local ok, pos = pcall(box_pos, box)
             local oki, ok_box = pcall(intact, box)

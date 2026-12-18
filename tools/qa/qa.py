@@ -68,7 +68,7 @@ def run_cmd(args):
     directory = os.path.join(args.game_dir, "reframework", "data", "re4access_qa")
     store = Store()
     try:
-        with armed(directory, args.wait) as (client, game):
+        with armed(directory, args.wait, observe_near=args.allow_enemies) as (client, game):
             state = game.state()
             meta = {"mode": "scenarios", "mod_version": client.request("capabilities")["result"]["mod_version"],
                     "features": state["mod"]["features"],
@@ -107,8 +107,11 @@ def main(argv=None):
         p.add_argument("--game-dir", default=C.GAME_DIR)
     sub.choices["run"].add_argument("ids", nargs="*")
     sub.choices["regress"].add_argument("--allow-walk", action="store_true")
+    sub.choices["regress"].add_argument("--allow-enemies", action="store_true")
     sub.choices["regress"].add_argument("--wait", type=float, default=120)
     sub.choices["run"].add_argument("--allow-walk", action="store_true")
+    sub.choices["run"].add_argument("--allow-enemies", action="store_true",
+                                    help="also run while an enemy is near: only the observation scenarios run")
     sub.choices["run"].add_argument("--repro", type=int, default=1, help="extra runs of each failed scenario")
     sub.choices["run"].add_argument("--wait", type=float, default=120)
     sub.choices["resolve"].add_argument("issue")

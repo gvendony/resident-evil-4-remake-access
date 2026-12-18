@@ -187,7 +187,7 @@ constexpr ULONG_PTR kTestInput = 0x52453451;
 const WORD kKeys[] = {'W', 'A', 'S', 'D', 'Q', 'E', 'R', 'F', 'G', 'C', 'I', 'M', 'N', 'T',
                       '1', '2', '3', '4', VK_SPACE, VK_RETURN, VK_ESCAPE, VK_TAB, VK_BACK,
                       VK_LSHIFT, VK_RSHIFT, VK_LCONTROL, VK_RCONTROL, VK_LEFT, VK_RIGHT,
-                      VK_UP, VK_DOWN};
+                      VK_UP, VK_DOWN, VK_F7};   // F7: the mod's turn-toward-the-path key
 
 bool is_test_key(DWORD vk) {
     for (WORD k : kKeys)
@@ -426,7 +426,13 @@ int wmain(int argc, wchar_t** argv) {
 
         const bool latched = g.user_latch;
         const bool release = g.tick(in);
-        if (release) release_all(dir);
+        if (release) {
+            // Which sent keys the guard still believed were down, and for how long.
+            for (const auto& held : g_held)
+                log_line(dir, "was down: key " + std::to_string(held.first) + " for " +
+                                  std::to_string((GetTickCount64() - held.second) / 1000.0) + " s");
+            release_all(dir);
+        }
         if (g.user_latch != latched) {
             if (g.user_latch) {
                 if (FILE* f = _wfopen((dir + L"\\user_stop").c_str(), L"wb")) std::fclose(f);

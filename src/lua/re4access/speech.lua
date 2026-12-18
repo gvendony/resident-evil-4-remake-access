@@ -44,6 +44,22 @@ function M.say(text, interrupt)
     if M.ready() then native.speak(text, interrupt and true or false) end
 end
 
+-- Speaks with a separate SAPI voice (installed voice whose id or name contains
+-- `voice`, e.g. "Noemi"), so these messages sound unlike the screen reader. The
+-- plugin falls back to the screen reader when the voice is missing; an old plugin
+-- without speak_voice does the same here. It is logged as "voice:", not "say:",
+-- so the test system does not mistake it for the mod's own speech.
+function M.say_voice(text, voice, interrupt)
+    if text == nil or text == "" then return end
+    if voice == nil or voice == "" or not available() or native.speak_voice == nil then
+        return M.say(text, interrupt)
+    end
+    log.info("voice" .. (interrupt and "!" or "") .. " (" .. voice .. "): " .. text)
+    if M.ready() and not native.speak_voice(text, voice, interrupt and true or false) then
+        M.say(text, interrupt)
+    end
+end
+
 function M.silence()
     if M.ready() then native.silence() end
 end

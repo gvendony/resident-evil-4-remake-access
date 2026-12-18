@@ -3,6 +3,10 @@
 // Loads Tolk (screen reader abstraction, SAPI fallback) from the plugin's own
 // folder and exposes a Lua table `re4access_speech` to REFramework scripts:
 //   re4access_speech.speak(text [, interrupt])  -> true if queued
+//   re4access_speech.speak_voice(text, voice [, interrupt]) -> true if queued
+//        speaks with the installed SAPI voice whose id or name contains `voice`
+//        (e.g. "Noemi"), beside the screen reader, so the two do not sound alike.
+//        When no such voice exists the text goes to the screen reader instead.
 //   re4access_speech.silence()
 //   re4access_speech.is_ready()                 -> bool
 //   re4access_speech.screen_reader()            -> name or nil
@@ -17,6 +21,9 @@
 
 #include <windows.h>
 #include <objbase.h>
+#include <sapi.h>
+#include <algorithm>
+#include <cwctype>
 
 #include <atomic>
 #include <condition_variable>
@@ -51,9 +58,10 @@ using TolkSilenceFn = bool(__cdecl*)();
 const REFrameworkPluginFunctions* g_fn = nullptr;
 
 struct Request {
-    enum Kind { Speak, Silence, Quit } kind;
+    enum Kind { Speak, Silence, Quit, SpeakVoice } kind;
     std::wstring text;
     bool interrupt;
+    std::wstring voice;
 };
 
 std::mutex g_mutex;
@@ -103,6 +111,53 @@ void set_status(const std::string& s, bool error) {
     }
 }
 
+// A second speech path for the test system's own status messages: SAPI with a chosen
+// voice. Used on the worker thread only.
+ISpVoice* g_alt = nullptr;
+std::wstring g_alt_want, g_alt_failed;
+
+std::wstring lower(std::wstring s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t c) { return (wchar_t)std::towlower(c); });
+    return s;
+}
+
+bool open_voice(const std::wstring& want) {
+    if (g_alt != nullptr && g_alt_want == want) return true;
+    if (g_alt_failed == want) return false;
+    if (g_alt != nullptr) { g_alt->Release(); g_alt = nullptr; }
+    bool ok = false;
+    ISpObjectTokenCategory* cat = nullptr;
+    if (SUCCEEDED(CoCreateInstance(__uuidof(SpObjectTokenCategory), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&cat)))) {
+        IEnumSpObjectTokens* en = nullptr;
+        if (SUCCEEDED(cat->SetId(SPCAT_VOICES, FALSE)) && SUCCEEDED(cat->EnumTokens(nullptr, nullptr, &en))) {
+            ULONG n = 0;
+            en->GetCount(&n);
+            const std::wstring needle = lower(want);
+            for (ULONG i = 0; i < n && !ok; ++i) {
+                ISpObjectToken* tok = nullptr;
+                if (FAILED(en->Item(i, &tok))) continue;
+                LPWSTR id = nullptr;
+                std::wstring hay;
+                if (SUCCEEDED(tok->GetId(&id)) && id) { hay = id; CoTaskMemFree(id); }
+                LPWSTR name = nullptr;
+                if (SUCCEEDED(tok->GetStringValue(nullptr, &name)) && name) { hay += L" "; hay += name; CoTaskMemFree(name); }
+                if (lower(hay).find(needle) != std::wstring::npos) {
+                    ISpVoice* v = nullptr;
+                    if (SUCCEEDED(CoCreateInstance(__uuidof(SpVoice), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&v)))) {
+                        if (SUCCEEDED(v->SetVoice(tok))) { g_alt = v; g_alt_want = want; ok = true; }
+                        else v->Release();
+                    }
+                }
+                tok->Release();
+            }
+            en->Release();
+        }
+        cat->Release();
+    }
+    if (!ok) g_alt_failed = want;
+    return ok;
+}
+
 void worker_main() {
     const std::wstring dir = plugin_dir();
 
@@ -150,6 +205,9 @@ void worker_main() {
         if (req.kind == Request::Quit) break;
         if (req.kind == Request::Silence) {
             silence();
+        } else if (req.kind == Request::SpeakVoice && open_voice(req.voice)) {
+            g_alt->Speak(req.text.c_str(),
+                         SPF_ASYNC | SPF_IS_NOT_XML | (req.interrupt ? SPF_PURGEBEFORESPEAK : 0), nullptr);
         } else {
             // A screen reader can start or stop while the game runs.
             const std::string now = wide_to_utf8(detect());
@@ -164,6 +222,7 @@ void worker_main() {
     }
 
     g_ready = false;
+    if (g_alt != nullptr) { g_alt->Release(); g_alt = nullptr; }
     unload();
     CoUninitialize();
 }
@@ -172,8 +231,11 @@ void push(Request r) {
     {
         std::lock_guard lk{g_mutex};
         if ((r.kind == Request::Speak && r.interrupt) || r.kind == Request::Silence) {
-            // Interrupting or silencing makes anything still queued stale.
-            g_queue.clear();
+            // Interrupting or silencing makes anything still queued stale
+            // (the status voice keeps its own queue).
+            g_queue.erase(std::remove_if(g_queue.begin(), g_queue.end(),
+                                         [](const Request& q) { return q.kind != Request::SpeakVoice; }),
+                          g_queue.end());
         }
         g_queue.push_back(std::move(r));
     }
@@ -189,6 +251,20 @@ int l_speak(lua_State* L) {
         return 1;
     }
     push({Request::Speak, utf8_to_wide(s, len), interrupt});
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int l_speak_voice(lua_State* L) {
+    size_t len = 0, vlen = 0;
+    const char* s = luaL_checklstring(L, 1, &len);
+    const char* v = luaL_checklstring(L, 2, &vlen);
+    const bool interrupt = lua_toboolean(L, 3) != 0;
+    if (!g_ready || vlen == 0) {
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    push({Request::SpeakVoice, utf8_to_wide(s, len), interrupt, utf8_to_wide(v, vlen)});
     lua_pushboolean(L, 1);
     return 1;
 }
@@ -360,6 +436,8 @@ void on_lua_state_created(lua_State* L) {
     lua_setfield(L, -2, "speak");
     lua_pushcfunction(L, l_silence);
     lua_setfield(L, -2, "silence");
+    lua_pushcfunction(L, l_speak_voice);
+    lua_setfield(L, -2, "speak_voice");
     lua_pushcfunction(L, l_is_ready);
     lua_setfield(L, -2, "is_ready");
     lua_pushcfunction(L, l_screen_reader);

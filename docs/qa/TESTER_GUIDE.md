@@ -11,7 +11,8 @@ The test system watches the game, sends a few limited, logged keys (walk a step,
 - Everything is off by default. In the game, press Backspace, go to the Other category, switch on "Test bridge". "Test input" is a separate switch, off at the start of every session.
 - Emergency stop: numpad Delete. A separate guard program also lets go of every key if the game freezes, the connection drops, or a key is held more than 10 seconds. Pressing W, A, S, D, Space, Escape or an arrow yourself stops the test.
 - Nothing is sent to the internet. The test system talks to the game through files in the game folder and never runs commands from the game. It never writes your saves, but make a backup copy of your saves before long runs.
-- It never fights, never confirms a menu and never uses items by itself. The autonomous walk (explorer) may open doors and pick up items on the way, so it asks for --allow-walk.
+- It cannot press Enter or F (the keys that choose in a menu or use things): they are not on the allowed list, and nothing a client sends can unlock them. It never fights and never uses items by itself. With an enemy within 20 meters or a grab happening, the mod itself refuses all test input.
+- While a test runs, auto pickup, head aim assist and the combat autopilot are paused in memory only (your settings file is not changed), announced once, and given back when the test ends or an enemy comes near. The automatic quick time event answer is never paused. The autonomous walk (explorer) may open doors and pick up items on the way, so it asks for --allow-walk.
 
 ## Install
 
@@ -20,6 +21,14 @@ The test system watches the game, sends a few limited, logged keys (walk a step,
 3. Install Python 3 on Windows. Open a terminal in the unzipped folder.
 4. If your game is not in the default Steam folder, set the environment variable RE4_GAME_DIR to it, or pass --game-dir.
 5. Start the game, switch on "Test bridge" (and "Test input" for movement tests).
+
+## Fighting (optional)
+
+`python tools\qa\play.py --allow-play` walks toward the objective and shoots enemies it sees, aiming with the mod's head aim assist, without the combat autopilot, and records how accurate each shot was. It needs a second in-game switch, "Test combat" (Backspace, Other), which is off at every game start. It stops when health falls below a limit, on a grab, when a menu opens, or on numpad Delete. The game saves by itself as you play: keep a copy of your saves.
+
+## Following the test by ear
+
+With Test bridge on, the mod speaks short messages about the test: started, each scenario, each result, errors, recovery attempts and completion. They queue behind other speech. F10 (or Other, Test status in the settings menu) reads the current status and the latest results aloud. The full timestamped list is in `reframework/data/re4access_qa/status_log.txt`. Other, Test announcements switches the speech off; the file stays.
 
 ## Run
 
@@ -35,4 +44,4 @@ Reports are written to build\qa-reports (in the unzipped folder: create it if mi
 
 Open an issue on the repository using the "Test report" template. Attach the JSON report. Reports contain the game state (positions, objective name, what the mod said), not your name. Look through the file before sending it. Please also write what you heard from your screen reader and whether anything felt wrong, because the test cannot know that.
 
-A defect is only called Confirmed when it repeated. One-time observations are marked as such.
+Several scenarios (combat, quick time events, Ashley) have only been exercised against a simulated game so far, not in real play; the reports mark what could not be run as not_run and never as passed. A defect is only called Confirmed when it repeated. One-time observations are marked as such.

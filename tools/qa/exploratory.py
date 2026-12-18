@@ -209,7 +209,9 @@ def main(argv=None):
             state = game.state()
             area = {"objective": state["game"]["objective"].get("value"), "maps": state["game"]["area_maps"].get("value")}
             version = client.request("capabilities")["result"]["mod_version"]
+            game.announce("started", f"exploratory run, seed {seed}, {len(plan)} steps")
             result = explore(game, plan)
+            game.announce("completed", f"exploratory run, {len(result.get('findings') or [])} findings")
     except NotReady as e:
         print(e)
         return 2

@@ -7,6 +7,7 @@ local clock = require("re4access.clock")
 local protocol = require("re4access.qa.protocol")
 require("re4access.qa.events").install()
 local controller = require("re4access.qa.controller")
+local status = require("re4access.qa.status")
 local M = {}
 
 local DIR = "re4access_qa/"
@@ -53,12 +54,13 @@ local function poll()
     end
 end
 
-function M.on_unload() controller.abort("scripts reloaded") end
+function M.on_unload() controller.on_unload() end
 
 -- Test input starts switched off in every game session.
 if not RE4ACCESS_QA_SESSION then
     RE4ACCESS_QA_SESSION = true
     if config.get("qa_test_input") then config.set("qa_test_input", false) end
+    if config.get("qa_test_combat") then config.set("qa_test_combat", false) end
 end
 
 function M.on_frame()
@@ -77,6 +79,7 @@ function M.on_frame()
         log.info("qa: test bridge on")
     end
     controller.on_frame()
+    status.on_frame()
     local t = clock.now()
     if t >= next_status then
         next_status = t + STATUS_SECONDS
@@ -99,6 +102,13 @@ pcall(function()
         category = "Other", key = "qa_test_input", name = "Test input", kind = "bool", default = false,
         desc = "Local testing only: lets the test client press keys, while its guard program is armed. Numpad Delete stops it. Off again at the next game start.",
         on_change = function(on) if not on then controller.abort("test input switched off") end end })
+end)
+
+pcall(function()
+    require("re4access.settings_menu").register({
+        category = "Other", key = "qa_test_combat", name = "Test combat", kind = "bool", default = false,
+        desc = "Local testing only: lets the test client fight, with enemies near. It raises the weapon, aims with the head aim assist and fires. Needs Test input. Off again at the next game start.",
+        on_change = function(on) if not on then controller.abort("test combat switched off") end end })
 end)
 
 return M

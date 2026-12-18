@@ -1,5 +1,6 @@
 -- Debug: writes methods and fields of selected types to reframework/data/re4access_types.txt.
 local types = {
+    "via.hid.Keyboard", "via.hid.KeyboardDevice", "via.hid.KeyboardKey", "via.hid.Mouse", "via.hid.HIDManager", "via.hid.GamePad", "chainsaw.InputManager", "chainsaw.KeyboardCommandManager",
     "via.gui.PlayObject", "via.gui.Control", "via.gui.Text", "via.gui.MaterialText",
     "via.gui.ScrollList", "via.gui.SelectItem", "via.gui.ItemsControl", "via.gui.GUI", "via.gui.View",
     "chainsaw.Cp1021TitleGuiBehavior", "chainsaw.Cp1021MainMenuGuiMediator",
