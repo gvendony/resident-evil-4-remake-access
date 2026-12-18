@@ -17,7 +17,7 @@ if (-not (Test-Path "$GameDir\dinput8.dll")) {
 # Refuse to deploy scripts with syntax errors.
 $luac = "$root\build\luac\luac.exe"
 if (Test-Path $luac) {
-    $scripts = @(Get-Item "$root\src\lua\re4access_main.lua") + @(Get-ChildItem "$root\src\lua\re4access\*.lua")
+    $scripts = @(Get-Item "$root\src\lua\re4access_main.lua") + @(Get-ChildItem "$root\src\lua\re4access" -Recurse -Filter *.lua)
     foreach ($f in $scripts) {
         & $luac -p $f.FullName
         if ($LASTEXITCODE -ne 0) { Write-Error "Lua syntax error in $($f.Name)" }
@@ -38,6 +38,11 @@ if ($running) {
 }
 Copy-Item "$root\src\lua\re4access_main.lua" "$rf\autorun" -Force
 Copy-Item "$root\src\lua\re4access\*.lua" "$rf\autorun\re4access" -Force
+# Subfolders (local development parts; not in the public repository).
+foreach ($d in Get-ChildItem "$root\src\lua\re4access" -Directory) {
+    New-Item -ItemType Directory -Force "$rf\autorun\re4access\$($d.Name)" | Out-Null
+    Copy-Item "$($d.FullName)\*.lua" "$rf\autorun\re4access\$($d.Name)" -Force
+}
 Remove-Item "$rf\autorun\re4access_probe.lua" -ErrorAction SilentlyContinue
 # Recorded routes shipped with the mod.
 Copy-Item "$root\data\routes\*.json" "$rf\data\re4access_routes" -Force -ErrorAction SilentlyContinue

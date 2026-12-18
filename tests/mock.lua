@@ -156,10 +156,13 @@ function M.install()
                 f:close()
                 return M.json_decode(s)
             end
-            if M.files[p] then return M.json_decode(M.files[p]) end
+            if M.files[p] then
+                local ok, v = pcall(M.json_decode, M.files[p])   -- a broken file reads as nil
+                if ok then return v end
+            end
             return nil
         end,
-        dump_file = function() return true end,
+        dump_file = function(p, v) M.files[p] = M.json_encode(v) return true end,
     }
     re4access_speech = {
         is_ready = function() return true end,
@@ -192,6 +195,21 @@ function M.take_said()
     for i, s in ipairs(M.said) do out[i] = s.text end
     M.said = {}
     return table.concat(out, " | ")
+end
+
+-- Minimal JSON encoder for plain tables (arrays are tables with [1]).
+function M.json_encode(v)
+    if type(v) == "string" then
+        return '"' .. v:gsub('[%c"\\]', function(c) return string.format("\\u%04x", c:byte()) end) .. '"'
+    end
+    if type(v) ~= "table" then return tostring(v) end
+    local out = {}
+    if v[1] ~= nil then
+        for i, x in ipairs(v) do out[i] = M.json_encode(x) end
+        return "[" .. table.concat(out, ",") .. "]"
+    end
+    for k, x in pairs(v) do out[#out + 1] = M.json_encode(tostring(k)) .. ":" .. M.json_encode(x) end
+    return "{" .. table.concat(out, ",") .. "}"
 end
 
 -- Minimal JSON decoder (objects, arrays, strings, numbers, true/false/null).

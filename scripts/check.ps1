@@ -36,7 +36,7 @@ if (-not (Test-Path $lua) -or -not (Test-Path $luac)) {
 }
 
 Step "lua syntax"
-$scripts = @(Get-Item "$root\src\lua\re4access_main.lua") + @(Get-ChildItem "$root\src\lua\re4access\*.lua") + @(Get-ChildItem "$root\tests\*.lua")
+$scripts = @(Get-Item "$root\src\lua\re4access_main.lua") + @(Get-ChildItem "$root\src\lua\re4access" -Recurse -Filter *.lua) + @(Get-ChildItem "$root\tests\*.lua")
 $bad = 0
 foreach ($f in $scripts) {
     & $luac -p $f.FullName 2>&1 | ForEach-Object { Write-Output $_ }
