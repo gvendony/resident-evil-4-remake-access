@@ -118,7 +118,7 @@ class NotReady(Exception):
 
 
 @contextlib.contextmanager
-def armed(directory, wait=120, observe_near=False):
+def armed(directory, wait=120, observe_near=False, allow_menu=False):
     """Yields (client, game) once the guard is armed and the game is in front
     with no menu open. Stops a guard started here, and the heartbeat, on exit.
     With observe_near the game also counts as ready while an enemy is near or a
@@ -155,7 +155,7 @@ def armed(directory, wait=120, observe_near=False):
                 why = None
             if why is None:
                 state = game.state()["interaction"]
-                if state["menu_open"].get("value") or state["mod_list_open"].get("value"):
+                if not allow_menu and (state["menu_open"].get("value") or state["mod_list_open"].get("value")):
                     why = "a menu is open"
             good = good + 1 if why is None else 0
             # A tester who cannot see the terminal hears why nothing happens yet.

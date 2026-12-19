@@ -125,7 +125,7 @@ local function probe(p, vy)
         for _, h in ipairs(PROBE_HEIGHTS) do
             local from = Vector3f.new(p.x + dx * 0.45, p.y + h, p.z + dz * 0.45)
             local to = Vector3f.new(p.x + dx * PROBE, p.y + h, p.z + dz * PROBE)
-            rays[#rays + 1] = { rel = rel, result = radar.start_ray(from, to) }
+            rays[#rays + 1] = { rel = rel, result = radar.wall_ray(from, to) }
         end
     end
     return rays
@@ -460,6 +460,9 @@ function M.user_took_over()
     return false
 end
 
+local up_since = nil
+local UP_NEEDED = 0.25
+
 function M.on_frame()
     local n = native()
     local foreground = n and n.is_foreground and n.is_foreground()
@@ -468,8 +471,18 @@ function M.on_frame()
     local vk = KEYS[config.get("autowalk_key") or ""]
     if vk then
         local down = reframework:is_key_down(vk)
-        if down and not was_down and foreground then
-            if walk then stop("Stopped") else start() end
+        local now = clock.now()
+        -- Observed 2026-12-19: one physical F8 press started the walk and stopped it
+        -- again at once (several times in the same second): the key reads as released
+        -- for a frame or two while it is held (key repeat). A new press counts only
+        -- after the key has been up for UP_NEEDED seconds.
+        if not down then
+            up_since = up_since or now
+        else
+            if not was_down and foreground and (up_since == nil or now - up_since >= UP_NEEDED) then
+                if walk then stop("Stopped") else start() end
+            end
+            up_since = nil
         end
         was_down = down
     end

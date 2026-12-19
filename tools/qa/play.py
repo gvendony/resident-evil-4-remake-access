@@ -92,6 +92,26 @@ def menu_open(game):
     return bool(i["menu_open"].get("value") or i["mod_list_open"].get("value"))
 
 
+def wait_for_control(game, max_s=240, first=3.0):
+    """After something that starts a cutscene: wait until the game gives control back. The
+    objective cannot be read while a cutscene runs (observed in the opening cutscene) and
+    reads again afterwards; two readings in a row count as control. Returns True when control
+    is back, False when max_s ran out."""
+    game.announce("action", "a cutscene follows, waiting for it to end")
+    game.sleep(first)
+    good, waited = 0, first
+    while waited < max_s:
+        obj = game.state().get("game", {}).get("objective") or {}
+        good = good + 1 if (obj.get("status") == "confirmed" and obj.get("value")) else 0
+        if good >= 2:
+            game.announce("action", "the cutscene ended, playing on")
+            return True
+        game.sleep(2.0)
+        waited += 2.0
+    game.announce("error", "the cutscene did not end in time")
+    return False
+
+
 def close_key_list(game):
     """A locked key-item door answers F with the key item list. Escape closes it.
     Returns True when a menu was open and was closed; Halt when it will not close."""
@@ -112,17 +132,52 @@ def crouching(state):
     return None if not f or f.get("status") == "unavailable" else f.get("value")
 
 
-def play(game, budget=300, offset=0.10, settle=0.25, min_health=0.4, clock=time.monotonic, log=print):
+class Memory:
+    """What the play loop has learned about the place: kept between slices, so a
+    long session does not walk to the same dead end again and again."""
+
+    def __init__(self):
+        self.failed, self.visited, self.crouch_tried, self.lock_failed = set(), set(), set(), set()
+        self.opened, self.last_goal, self.crouched_at = {}, None, None
+
+    def to_dict(self):
+        enc = lambda keys: [list(k) for k in sorted(keys)]
+        return {"failed": enc(self.failed), "visited": enc(self.visited), "crouch_tried": enc(self.crouch_tried),
+                "lock_failed": enc(self.lock_failed), "opened": [[list(k), v] for k, v in self.opened.items()],
+                "last_goal": self.last_goal, "crouched_at": self.crouched_at}
+
+    @classmethod
+    def from_dict(cls, d):
+        m = cls()
+        dec = lambda rows: {tuple(k) for k in rows or []}
+        m.failed, m.visited = dec(d.get("failed")), dec(d.get("visited"))
+        m.crouch_tried, m.lock_failed = dec(d.get("crouch_tried")), dec(d.get("lock_failed"))
+        m.opened = {tuple(k): v for k, v in d.get("opened") or []}
+        lg = d.get("last_goal")
+        m.last_goal = tuple(lg) if lg else None
+        m.crouched_at = tuple(d["crouched_at"]) if d.get("crouched_at") else None
+        return m
+
+
+def play(game, budget=300, offset=0.10, settle=0.25, min_health=0.4, clock=time.monotonic, log=print,
+         memory=None, stop=None, lifecycle=True):
+    """One slice of play. `memory` carries what was learned into the next slice;
+    `stop()` returning a reason ends the slice early (the orchestrator's pause)."""
     start = clock()
     shots, steps, stopped, since = [], [], None, None
-    failed, visited, last_goal = set(), set(), None
-    crouch_tried, crouched_at, opened, lock_failed = set(), None, {}, set()
+    mem = memory if memory is not None else Memory()
+    failed, visited, last_goal = mem.failed, mem.visited, mem.last_goal
+    crouch_tried, crouched_at, opened, lock_failed = mem.crouch_tried, mem.crouched_at, mem.opened, mem.lock_failed
     try:
         first = game.state()
         check(first, min_health)
         since = game.last_seq()
-        game.announce("started", f"play with aimed shots, up to {round(budget)} seconds")
+        if lifecycle:
+            game.announce("started", f"play with aimed shots, up to {round(budget)} seconds")
         while clock() - start < budget:
+            if stop is not None and stop():
+                stopped = "paused by the orchestrator: " + str(stop())
+                break
             state = game.state()
             check(state, min_health)
             enemy = nearest_enemy(state)
@@ -176,6 +231,15 @@ def play(game, budget=300, offset=0.10, settle=0.25, min_health=0.4, clock=time.
                 last_goal = key(goal)
                 game.act("press", button="face")      # the mod turns toward the way and says how far
                 game.sleep(1.0)
+                if goal["kind"] == "Door":
+                    # At a door the way is blocked until the character has moved on a little:
+                    # step forward, then turn toward the path again.
+                    try:
+                        game.act("move", direction="forward", ms=1200)
+                        game.act("press", button="face")
+                        game.sleep(0.5)
+                    except Skip:
+                        pass
             game.act("follow", seconds=3)
             said = [e["text"] for e in game.events(seen) if e["type"] == "speech"]
             after = game.state()
@@ -195,6 +259,41 @@ def play(game, budget=300, offset=0.10, settle=0.25, min_health=0.4, clock=time.
                     opened[k] = 0
                 game.announce("recovery", "a key was found, trying the locked doors again")
                 lock_failed.clear()
+            # A place on the route where F is part of the way ("Here: Curtain in the basement: press
+            # F to push it aside. A cutscene follows"): F once, then wait for the cutscene.
+            here = next((t for t in said if t.startswith("Here: ")
+                         and ("press F to push" in t or "press F to open" in t)), None)
+            if here and opened.get(("here", here[:60]), 0) < 2:
+                opened[("here", here[:60])] = opened.get(("here", here[:60]), 0) + 1
+                try:
+                    game.act("interact_here")
+                    steps[-1]["note"] = "F pressed here: " + here[6:80]
+                    if "cutscene follows" in here:
+                        wait_for_control(game)
+                except Skip as s:
+                    steps[-1]["note"] = "F here was refused: " + str(s)
+                    game.announce("error", "F could not be pressed here: " + str(s))
+                continue
+            # The mod says what a door needs: "press F, then Enter twice to use the Hunter's Lodge Key.
+            # Then step right to the handle and press F to open". The key is used (F, Enter, Enter),
+            # then the player steps to the side the mod named; the door is opened by the next round.
+            hint = next((t for t in said if "Enter" in t and "Key" in t), None)
+            if goal["kind"] == "Door" and hint and now is not None and now <= 5.0 \
+                    and opened.get(("usekey",) + key(goal), 0) < 2:
+                opened[("usekey",) + key(goal)] = opened.get(("usekey",) + key(goal), 0) + 1
+                try:
+                    game.act("use_key")
+                    game.sleep(1.0)
+                    side = "left" if "step left" in hint else "right" if "step right" in hint else None
+                    if side:
+                        game.act("move", direction=side, ms=800)
+                        game.sleep(0.6)
+                    steps[-1]["note"] = "the key was used on the door" + (f", stepped {side}" if side else "")
+                    game.announce("action", "key used on the door" + (f", stepping {side} to the handle" if side else ""))
+                except Skip as s:
+                    steps[-1]["note"] = "using the key was refused: " + str(s)
+                    game.announce("error", "the key could not be used: " + str(s))
+                continue
             # At a door the game offers "F or Enter": the test opens it, as a player would.
             # With the key in the bag the door opens; without it F shows the key item list,
             # which Escape closes, and the door is left until a key turns up.
@@ -205,6 +304,8 @@ def play(game, budget=300, offset=0.10, settle=0.25, min_health=0.4, clock=time.
                     e = game.act("open_door")
                     steps[-1]["note"] = "the door was opened"
                     game.sleep(1.5)
+                    if any("cutscene follows" in t for t in said):
+                        wait_for_control(game)
                     if close_key_list(game):
                         steps[-1]["note"] = "no key for this door: the key item list opened and was closed with Escape"
                         need = e.get("lock_data")
@@ -243,9 +344,12 @@ def play(game, budget=300, offset=0.10, settle=0.25, min_health=0.4, clock=time.
         stopped = "test input stopped: " + str(e)
     except Skip as e:
         stopped = "refused: " + str(e)
+    mem.last_goal, mem.crouched_at = last_goal, crouched_at
     if stopped and stopped != "time budget spent" and stopped != "nothing left to walk to":
-        game.announce("error", "play stopped: " + stopped)
-    game.announce("completed", f"play over: {stopped}. {len(shots)} shots, {len(steps)} steps")
+        if lifecycle:
+            game.announce("error", "play stopped: " + stopped)
+    if lifecycle:
+        game.announce("completed", f"play over: {stopped}. {len(shots)} shots, {len(steps)} steps")
     try:
         events = game.events(since) if since is not None else []
     except Exception:  # the run is over; the report goes on without the log

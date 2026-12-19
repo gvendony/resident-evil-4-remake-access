@@ -164,6 +164,7 @@ function M.snapshot()
             prompt_shown = confirmed(function() return module("interact").prompt_shown() end),
             menu_open = confirmed(function() return menu end),
             mod_list_open = confirmed(function() return RE4ACCESS_LIST_OPEN == true end),
+            reframework_menu_open = confirmed(function() return reframework:is_drawing_ui() == true end),
             grabbed = confirmed(function() return module("qte").grabbed() end),
         },
         ashley = unavailable("the mod has no support for her yet"),

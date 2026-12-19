@@ -124,7 +124,7 @@ end
 
 local function start_batch(p, vy, move_rel, speed, held)
     local r = rays()
-    if r == nil or r.start_ray == nil then return end
+    if r == nil or r.wall_ray == nil then return end
     local list = {}
     for _, rel in ipairs(DIRS) do
         local a = math.rad(vy - rel)
@@ -132,7 +132,7 @@ local function start_batch(p, vy, move_rel, speed, held)
         for _, h in ipairs(HEIGHTS) do
             local from = Vector3f.new(p.x + dx * START, p.y + h, p.z + dz * START)
             local to = Vector3f.new(p.x + dx * (range() + START), p.y + h, p.z + dz * (range() + START))
-            list[#list + 1] = { rel = rel, result = r.start_ray(from, to) }
+            list[#list + 1] = { rel = rel, result = r.wall_ray(from, to) }
         end
     end
     pending = { rays = list, frames = 0, move_rel = move_rel, speed = speed, held = held }

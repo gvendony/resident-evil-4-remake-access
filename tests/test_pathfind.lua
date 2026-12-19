@@ -165,4 +165,48 @@ function S.old_blocks_that_shut_the_player_in_are_cleared(t)
     pf.clear_blocks()
 end
 
+function S.live_query_is_used_when_the_exported_mesh_has_no_data(t)
+    local pf = require("re4access.pathfind")
+    local saved = rawget(_G, "sdk")
+    local function node(verts, pos)
+        return { call = function(_, name, k)
+            if name == "getGlobalVertexCount" then return #verts end
+            if name == "getGlobalVertex" then return verts[k + 1] end
+            if name == "get_Pos" then return pos end
+        end }
+    end
+    -- two squares sharing the edge x = 1, z 0..2
+    local n1 = node({ { x = 0, y = 0, z = 0 }, { x = 1, y = 0, z = 0 }, { x = 1, y = 0, z = 2 }, { x = 0, y = 0, z = 2 } }, { x = 0.5, y = 0, z = 1 })
+    local n2 = node({ { x = 1, y = 0, z = 0 }, { x = 2, y = 0, z = 0 }, { x = 2, y = 0, z = 2 }, { x = 1, y = 0, z = 2 } }, { x = 1.5, y = 0, z = 1 })
+    local info = { call = function(_, name, i) if name == "getNodeCount()" then return 2 end return i == 0 and n1 or n2 end }
+    local rep = { call = function() return info end }
+    local surf = { call = function() return true end }
+    _G.sdk = {
+        get_managed_singleton = function() return { call = function(self, name)
+            return { call = function() return { call = function() return surf end } end }
+        end } end,
+        typeof = function(n) return n end,
+        create_instance = function() return rep end,
+    }
+    _G.Vector3f = _G.Vector3f or { new = function(x, y, z) return { x = x, y = y, z = z } end }
+    local path, len = pf.live_find({ x = 0.5, y = 0, z = 1 }, { x = 1.5, y = 0, z = 1 })
+    _G.sdk = saved
+    t.ok(path ~= nil, "live path found")
+    t.eq(#path, 3, "start, shared edge midpoint, goal")
+    t.near(path[2].x, 1.0, 0.01, "through the middle of the shared edge")
+    t.near(len, 1.0, 0.01, "length")
+end
+
+function S.hop_candidates_are_closer_spread_and_within_reach(t)
+    local pf = require("re4access.pathfind")
+    local m = { count = 5, x = { 20, 21, 35, 200, 5 }, y = { 0, 0, 0, 0, 0 }, z = { 0, 0, 0, 0, 0 } }
+    local a, b = { x = 0, y = 0, z = 0 }, { x = 300, y = 0, z = 0 }
+    -- Limit 400 m: needs db < 385. x=5 is under 12 m from the player, x=200 over 40 m.
+    local list = pf.hop_candidates({ m }, a, b, 400, 6)
+    t.eq(#list, 2, "35 and 21 remain; 20 is within 12 m of 21")
+    t.eq(list[1].x, 35, "closest to the target first")
+    t.eq(list[2].x, 21, "then the next")
+    t.eq(#pf.hop_candidates({ m }, a, b, 70, 6), 0, "nothing gains 15 m over a limit of 70")
+end
+
 return S

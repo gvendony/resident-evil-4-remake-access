@@ -59,7 +59,110 @@ local function start_ray(from, to, layer)
     return r
 end
 
+-- Synchronous wall ray with the player's own CharacterController filter (group
+-- 12, mask 788, layer 2; the RE4-Access mod's values). Verified 2026-12-18 in
+-- the full game: it answers at once and sees the static walls and terrain that
+-- really stop the player, not props. Returns a result that already looks
+-- finished, so callers written for async rays work unchanged. Falls back to
+-- the async ray when the synchronous call is not available or fails.
+local cast_sync = sdk.find_type_definition("via.physics.System"):get_method(
+    "castRay(via.physics.CastRayQuery, via.physics.CastRayResult)")
+local sync_q, sync_r
+local sync_step = "start"
+local function sync_dist(from, to)
+    sync_step = "create"
+    if not sync_q then
+        sync_q = sdk.create_instance("via.physics.CastRayQuery"):add_ref()
+        sync_r = sdk.create_instance("via.physics.CastRayResult"):add_ref()
+    end
+    pcall(function() sync_r:call("clear") end)
+    sync_step = "setRay"
+    sync_q:call("setRay(via.vec3, via.vec3)", from, to)
+    sync_q:call("clearOptions")
+    sync_q:call("enableNearSort")
+    local fi = sync_q:call("get_FilterInfo")
+    fi:call("set_Group", 12)
+    fi:call("set_MaskBits", 788)
+    fi:call("set_Layer", 2)
+    sync_q:call("set_FilterInfo", fi)
+    sync_step = "cast"
+    cast_sync:call(sys, sync_q, sync_r)
+    sync_step = "read"
+    if (sync_r:call("get_NumContactPoints") or 0) == 0 then return nil end
+    local cp = sync_r:call("getContactPoint(System.UInt32)", 0)
+    return cp and cp:get_field("Distance")
+end
+
+local sync_failed = false
+local sync_count = 0
+local function wall_ray(from, to)
+    if cast_sync ~= nil and not sync_failed then
+        local ok, d = pcall(sync_dist, from, to)
+        if not ok then
+            -- The game can free the query objects (observed 2026-12-18: "not a
+            -- managed object" at setRay); build them again and retry once.
+            sync_q, sync_r = nil, nil
+            ok, d = pcall(sync_dist, from, to)
+        end
+        if ok then
+            sync_count = sync_count + 1
+            if sync_count == 1 or sync_count % 20000 == 0 then
+                log.info("radar: synchronous wall rays in use, " .. sync_count .. " so far")
+            end
+            return { sync = true, dist = d, call = function(_, name) if name == "get_Finished" then return true end end,
+                     release = function() end }
+        end
+        sync_failed = true
+        log.warn("radar: synchronous wall ray failed, using async rays (step " .. sync_step .. "): " .. tostring(d))
+    end
+    return start_ray(from, to)
+end
+
+-- Synchronous ray with the bullet filter (group 0, every bit but the player's,
+-- layer 10: what a shot hits). Returns the first hit's distance, its GameObject
+-- name and its parent's name, or nil when nothing is hit. Verified 2026-12-19:
+-- a wooden box that can be shot answers with its own "Before" child; boxes that
+-- are not solid there let the ray through to the wall behind them.
+local probe_q, probe_r
+local function probe_once(from, to)
+    if not probe_q then
+        probe_q = sdk.create_instance("via.physics.CastRayQuery"):add_ref()
+        probe_r = sdk.create_instance("via.physics.CastRayResult"):add_ref()
+    end
+    pcall(function() probe_r:call("clear") end)
+    probe_q:call("setRay(via.vec3, via.vec3)", from, to)
+    probe_q:call("clearOptions")
+    probe_q:call("enableNearSort")
+    local fi = probe_q:call("get_FilterInfo")
+    fi:call("set_Group", 0)
+    fi:call("set_MaskBits", 0xFFFFFFFF & ~1)
+    fi:call("set_Layer", LAYER)
+    probe_q:call("set_FilterInfo", fi)
+    cast_sync:call(sys, probe_q, probe_r)
+    if (probe_r:call("get_NumContactPoints") or 0) == 0 then return nil end
+    local cp = probe_r:call("getContactPoint(System.UInt32)", 0)
+    local name, parent = "?", "-"
+    pcall(function()
+        local go = probe_r:call("getContactCollidable(System.UInt32)", 0):call("get_GameObject")
+        name = go:call("get_Name")
+        local pr = go:call("get_Transform"):call("get_Parent")
+        if pr then parent = pr:call("get_GameObject"):call("get_Name") end
+    end)
+    return cp:get_field("Distance"), name, parent
+end
+
+function M.probe_ray(from, to)
+    local ok, d, name, parent = pcall(probe_once, from, to)
+    if not ok then
+        probe_q, probe_r = nil, nil
+        ok, d, name, parent = pcall(probe_once, from, to)
+        if not ok then error(d) end
+    end
+    return d, name, parent
+end
+
 local function hit_distance(r)
+    if type(r) == "table" and r.sync then return r.dist end
     local n = r:call("get_NumContactPoints") or 0
     if n == 0 then return nil end
     local cp = r:call("getContactPoint(System.UInt32)", 0)
@@ -68,6 +171,7 @@ end
 
 -- Shared with autowalk: start an async ray / read its hit distance.
 M.start_ray = function(from, to) return start_ray(from, to) end
+M.wall_ray = function(from, to) return wall_ray(from, to) end
 M.hit_distance = function(r) return hit_distance(r) end
 
 local pending = nil  -- { rays = { {dir, result} }, ground = result, frames }

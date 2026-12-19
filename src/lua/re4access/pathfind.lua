@@ -215,9 +215,149 @@ local function far_from_blocks(p, r)
     return true
 end
 
+-- The game's own navigation mesh, asked live (verified 2026-12-18 in the full
+-- game, chapter 1: the NavigationSurface on the player's body answers
+-- queryPathSync up to 100 m, 194 polygons, for the same goals as the exported
+-- mesh). Technique after the RE4-Access mod by Mmaslo1: the path goes through
+-- the middle of the edge each polygon shares with the next. Used only where the
+-- exported meshes give no path (a map without data, player off the mesh).
+local function live_surface()
+    if type(sdk) ~= "table" then return nil end
+    local ok, surf = pcall(function()
+        local cm = sdk.get_managed_singleton("chainsaw.CharacterManager")
+        local body = cm:call("getPlayerContextRef()"):call("get_BodyGameObject")
+        return body:call("getComponent(System.Type)", sdk.typeof("via.navigation.NavigationSurface"))
+    end)
+    return ok and surf or nil
+end
+
+local function vkey(v) return string.format("%.2f,%.2f,%.2f", v.x, v.y, v.z) end
+
+function M.live_find(a, b)
+    local surf = live_surface()
+    if not surf then return nil, "no live navigation" end
+    local ok, pts = pcall(function()
+        local rep = sdk.create_instance("via.navigation.PathQueryReport", true)
+        local res = surf:call("queryPathSync(via.vec3, via.vec3, via.navigation.PathQueryReport)",
+            Vector3f.new(a.x, a.y, a.z), Vector3f.new(b.x, b.y, b.z), rep)
+        if not res then return nil end
+        local pi = rep:call("get_PathInfo")
+        local n = pi:call("getNodeCount()")
+        if not n or n == 0 then return nil end
+        local nodes = {}
+        for i = 0, n - 1 do nodes[#nodes + 1] = pi:call("getNode(System.Int32)", i) end
+        local function verts(node)
+            local out = {}
+            for k = 0, node:call("getGlobalVertexCount") - 1 do
+                local v = node:call("getGlobalVertex", k)
+                out[#out + 1] = { x = v.x, y = v.y, z = v.z }
+            end
+            return out
+        end
+        local out = { { x = a.x, y = a.y, z = a.z } }
+        local prev = verts(nodes[1])
+        for i = 1, #nodes - 1 do
+            local nxt = verts(nodes[i + 1])
+            local seen, shared = {}, {}
+            for _, v in ipairs(prev) do seen[vkey(v)] = v end
+            for _, v in ipairs(nxt) do if seen[vkey(v)] then shared[#shared + 1] = v end end
+            if #shared >= 2 then
+                local p, q = shared[1], shared[2]
+                out[#out + 1] = { x = (p.x + q.x) / 2, y = (p.y + q.y) / 2, z = (p.z + q.z) / 2 }
+            else
+                local c = nodes[i + 1]:call("get_Pos")
+                out[#out + 1] = { x = c.x, y = c.y, z = c.z }
+            end
+            prev = nxt
+        end
+        -- The query snaps both ends to the nearest floor in 2D: the last mesh
+        -- point must be on the target's floor, the first on the player's.
+        if math.abs(out[#out].y - b.y) > 1.5 then return nil end
+        if #out >= 2 and math.abs(out[2].y - a.y) > 1.5 then return nil end
+        out[#out + 1] = { x = b.x, y = b.y, z = b.z }
+        return out
+    end)
+    if not ok or not pts then return nil, "no live path" end
+    local len = 0
+    for i = 2, #pts do len = len + math.sqrt((pts[i].x - pts[i - 1].x) ^ 2 + (pts[i].z - pts[i - 1].z) ^ 2) end
+    return pts, len, 0
+end
+
 -- Path from a to b: list of points { x, y, z } (ending at b) and its length,
 -- or nil and a reason.
+-- Pure: the candidate stepping stones toward a faraway target, best first.
+-- maps: loaded maps ({ x, y, z, count }); the player at a; the target b; only
+-- points between MIN_HOP and MAX_HOP metres from the player and at least GAIN
+-- metres closer to the target than limit (the distance to b of what the exported
+-- path reaches). At most `count` points, spread out (no two within 12 m).
+-- Observed 2026-12-19: the game's own query worked to about 40 m from the player in
+-- the village (live paths 42-72 m long) and failed beyond, the navigation mesh not
+-- being streamed that far.
+local MIN_HOP, MAX_HOP, GAIN = 12, 40, 15
+function M.hop_candidates(maps_, a, b, limit, count)
+    local pool = {}
+    for _, m in ipairs(maps_) do
+        for i = 1, m.count do
+            local dxa, dza = m.x[i] - a.x, m.z[i] - a.z
+            local da = math.sqrt(dxa * dxa + dza * dza)
+            if da >= MIN_HOP and da <= MAX_HOP then
+                local dx, dz = m.x[i] - b.x, m.z[i] - b.z
+                local db = math.sqrt(dx * dx + dz * dz)
+                if db < limit - GAIN then pool[#pool + 1] = { x = m.x[i], y = m.y[i], z = m.z[i], d = db } end
+            end
+        end
+    end
+    table.sort(pool, function(p, q) return p.d < q.d end)
+    local out = {}
+    for _, c in ipairs(pool) do
+        local far = true
+        for _, o in ipairs(out) do
+            if (o.x - c.x) ^ 2 + (o.z - c.z) ^ 2 < 144 then far = false break end
+        end
+        if far then out[#out + 1] = c end
+        if #out >= count then break end
+    end
+    return out
+end
+
+local hop_fail_t = -100
+
 function M.find(a, b)
+    local path, len, beyond = M.find_exported(a, b)
+    if path == nil and len ~= "no path" then
+        -- No exported data here, or the player is off the mesh: ask the game.
+        local lp, ll, lb = M.live_find(a, b)
+        if lp then return lp, ll, lb end
+    end
+    if path and (beyond or 0) > 10 and clock.now() - hop_fail_t > 4 then
+        -- The exported mesh ends at the area's edge, but that edge may be a dead end
+        -- (2026-12-19: a pocket at the village's east side, 262 m from the objective,
+        -- was the nearest point to it while the real way out was elsewhere). The
+        -- game's own query knows the real connections up to about 100 m: try stepping
+        -- stones in the other loaded meshes that are closer to the target.
+        local ok, res = pcall(function()
+            local end_pt = path[#path]
+            local limit = math.sqrt((end_pt.x - b.x) ^ 2 + (end_pt.z - b.z) ^ 2)
+            local list = {}
+            for _, m in ipairs(maps or {}) do list[#list + 1] = m end
+            local cands = M.hop_candidates(list, a, b, limit, 8)
+            for _, c in ipairs(cands) do
+                local lp, ll = M.live_find(a, { x = c.x, y = c.y, z = c.z })
+                if lp then
+                    log.info(string.format("pathfind: live hop to (%.0f, %.0f), %.0f m, %.0f m from the target", c.x, c.z, ll, c.d))
+                    return { lp, ll, c.d }
+                end
+            end
+            return nil
+        end)
+        if ok and res then return res[1], res[2], res[3] end
+        if not ok then log.warn("pathfind: live hop: " .. tostring(res)) end
+        hop_fail_t = clock.now()
+    end
+    return path, len, beyond
+end
+
+function M.find_exported(a, b)
     load_maps()
     local ma, ia, da = nearest(a)
     local mb, ib, db = nearest(b)

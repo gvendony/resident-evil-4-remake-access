@@ -248,8 +248,15 @@ function M.turn_by(degrees)
     return true
 end
 
--- True while a turn started by turn_by is still running.
-function M.busy() return snap ~= nil end
+-- Brings the view back to horizontal, as the camera_level key does.
+function M.level_view()
+    if pitch_deg() == nil then return false end
+    level = { sign = 1, frames = 0 }
+    return true
+end
+
+-- True while a turn started by turn_by or a levelling is still running.
+function M.busy() return snap ~= nil or level ~= nil end
 
 function M.on_frame()
     frame = frame + 1

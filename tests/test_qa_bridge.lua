@@ -8,6 +8,7 @@ local REQ, RES, STATUS = "re4access_qa/request.json", "re4access_qa/response.jso
 local function load(on)
     local b = require("re4access.qa.bridge")
     require("re4access.config").set("qa_enabled", on)
+    require("re4access.config").set("qa_voice", "Noemi")   -- the shipped default is the screen reader; most tests use the voice
     return b
 end
 
@@ -211,6 +212,7 @@ end
 local function ready()
     local b = load(true)
     require("re4access.config").set("qa_test_input", true)
+    require("re4access.config").set("qa_voice", "Noemi")   -- the default is the screen reader; these tests use the voice
     local pos = { x = 0, y = 0, z = 0 }
     mock.singletons["chainsaw.CharacterManager"] = mock.obj({ methods = {
         ["getPlayerContextRef()"] = mock.obj({ methods = { get_Position = function() return pos end } }) } })
@@ -745,6 +747,67 @@ function S.follow_holds_the_follow_key_and_forward_then_lets_go(t)
     t.eq(x.act(8, { action = "follow", seconds = 9 }).error.code, "bad_params", "at most 8 seconds")
 end
 
+function S.use_key_sends_f_enter_enter_only_with_the_hint_at_a_door(t)
+    local x = ready()
+    mock.said_target = nil
+    local r = x.act(2, { action = "use_key" })
+    t.ok(r.error, "refused without a door or a hint")
+    t.eq(next(down()), nil, "nothing sent")
+end
+
+function S.level_view_asks_the_camera_to_level_and_ends_with_it(t)
+    local x = ready()
+    local asked = 0
+    package.loaded["re4access.camera"] = { level_view = function() asked = asked + 1; return true end,
+        busy = function() return asked > 0 and asked < 3 end, cancel = function() end }
+    local r = x.act(2, { action = "level_view" })
+    t.ok(r and r.ok, "accepted: " .. tostring(r and r.error and r.error.message))
+    t.eq(asked, 1, "the camera was asked once")
+    package.loaded["re4access.camera"].busy = function() return false end
+    x.frame(2.5)
+    t.eq(results()[1].result, "done", "done when the camera is no longer busy")
+    package.loaded["re4access.camera"] = nil
+end
+
+function S.menu_confirm_needs_a_menu_and_the_item_the_caller_expects(t)
+    local x = ready()
+    local speech = require("re4access.speech")
+    t.eq(x.act(2, { action = "menu_confirm", expect = "Brightness" }).error.code, "refused", "no menu open")
+    package.loaded["re4access.menu_reader"] = { menu_active = function() return true end }
+    t.eq(x.act(3, { action = "menu_confirm", expect = "Brightness" }).error.code, "refused", "nothing spoken")
+    speech.say("OPTIONS, 3 of 7", true)
+    t.eq(x.act(4, { action = "menu_confirm", expect = "Brightness" }).error.code, "refused", "a different item")
+    t.eq(x.act(5, { action = "menu_confirm", expect = "quit" }).error.code, "refused", "a forbidden word")
+    speech.say("QUIT TO TITLE, 6 of 7", true)
+    t.eq(x.act(6, { action = "menu_confirm", expect = "quit to title" }).error.code, "refused", "quit is refused by name")
+    t.eq(next(down()), nil, "nothing sent")
+    speech.say("OPTIONS, 3 of 7", true)
+    speech.say("Test input off. Automatic features are back.", true)
+    speech.say("Action: waiting for the game", true)
+    local r = x.act(7, { action = "menu_confirm", expect = "options" })
+    t.ok(r and r.ok, "accepted: " .. tostring(r and r.error and r.error.message))
+    t.ok(down()[0x0D], "Enter held")
+    for i = 1, 6 do x.frame(7 + i * 0.1) end
+    t.eq(next(down()), nil, "Enter released")
+    package.loaded["re4access.menu_reader"] = nil
+end
+
+function S.follow_taps_the_follow_key_about_once_a_second(t)
+    local x = ready()
+    t.ok(x.act(2, { action = "follow", seconds = 6 }).ok, "accepted")
+    local presses, last = 0, down()[0x4E]
+    local time = 2
+    for i = 1, 110 do
+        time = time + 0.05
+        x.frame(time)
+        local now = down()[0x4E]
+        if now and not last then presses = presses + 1 end
+        last = now
+    end
+    t.ok(down()[0x57], "forward stays held")
+    t.ok(presses >= 3 and presses <= 6, "N tapped again and again, not held: " .. presses)
+end
+
 function S.follow_is_released_whatever_goes_wrong(t)
     local cases = {
         guard_stops = function(x) x.guard = "stopped" end,
@@ -887,7 +950,7 @@ function S.status_uses_its_own_voice_and_leaves_the_screen_reader_alone(t)
     ask(b, "announce", { kind = "scenario", text = "voice check" })
     t.eq(#mock.said, plain, "the screen reader speech is untouched")
     t.eq(#mock.said_voice, voiced + 1, "spoken with the status voice")
-    t.eq(mock.said_voice[#mock.said_voice].voice, "Noemi", "Noemi by default")
+    t.eq(mock.said_voice[#mock.said_voice].voice, "Noemi", "the voice that was set")
     t.eq(mock.said_voice[#mock.said_voice].interrupt, false, "queued")
     local logged = require("re4access.log")
     t.ok(not table.concat(RE4ACCESS_LOG_BUFFER, "\n"):find("say: Scenario: voice check", 1, true),
@@ -961,6 +1024,52 @@ function S.open_door_is_refused_without_the_prompt_or_when_it_is_old(t)
     t.eq(next(down()), nil, "nothing sent")
 end
 
+function S.use_key_taps_f_then_enter_twice_with_the_hint_at_a_door(t)
+    local x = door_ready()
+    require("re4access.speech").say("Plank door: press F, then Enter twice to use the Hunter's Lodge Key.", true)
+    local r = x.act(2, { action = "use_key" })
+    t.ok(r and r.ok, "accepted: " .. tostring(r and r.error and r.error.message))
+    local order, last, time = {}, {}, 2
+    for i = 1, 120 do
+        time = time + 0.05
+        x.frame(time)
+        for _, vk in ipairs({ 0x46, 0x0D }) do
+            local now = down()[vk]
+            if now and not last[vk] then order[#order + 1] = vk end
+            last[vk] = now
+        end
+        if results()[1] then break end
+    end
+    t.eq(table.concat(order, ","), "70,13,13", "F, Enter, Enter")
+    t.eq(next(down()), nil, "all released")
+    t.eq(results()[1].result, "done", "done")
+end
+
+function S.use_key_is_refused_without_the_hint_or_with_an_old_one(t)
+    local x = door_ready()
+    t.eq(x.act(2, { action = "use_key" }).error.code, "refused", "no hint")
+    require("re4access.speech").say("Plank door: press F, then Enter twice to use the Hunter's Lodge Key.", true)
+    t.eq(x.act(40, { action = "use_key" }).error.code, "refused", "a hint from 38 seconds ago")
+    t.eq(next(down()), nil, "nothing sent")
+end
+
+function S.interact_here_presses_f_only_on_the_curtain_hint(t)
+    local x = door_ready()
+    t.eq(x.act(2, { action = "interact_here" }).error.code, "refused", "no hint")
+    require("re4access.speech").say("Document on the table here: press F to pick it up, 3 meters", true)
+    t.eq(x.act(3, { action = "interact_here" }).error.code, "refused", "a pickup is not covered")
+    t.eq(next(down()), nil, "nothing sent")
+    require("re4access.speech").say("Here: Curtain in the basement: press F to push it aside. A cutscene follows", true)
+    local r = x.act(4, { action = "interact_here" })
+    t.ok(r and r.ok, "accepted: " .. tostring(r and r.error and r.error.message))
+    t.ok(down()[0x46], "F held")
+    for i = 1, 6 do x.frame(4 + i * 0.1) end
+    t.eq(next(down()), nil, "F released")
+    local e = results()[1]
+    t.eq(e.result, "done", "done")
+    t.eq(e.cutscene, true, "the result says a cutscene follows")
+end
+
 function S.open_door_tries_a_locked_door_and_reports_the_lock(t)
     -- The key may be in the bag: the game then opens the door. The result says what
     -- the mod knew about the lock, so the client can tell what happened.
@@ -984,6 +1093,26 @@ function S.open_door_tries_a_locked_door_and_reports_the_lock(t)
     t.eq(results()[1].said_locked, true, "the warning is in the result")
     t.eq(results()[1].lock_data, nil, "no lock data")
     package.loaded["re4access.interact"] = nil
+end
+
+function S.no_input_while_the_reframework_menu_is_open(t)
+    local x = ready()
+    mock.drawing_ui = true
+    local r = x.act(2, { action = "follow", seconds = 3 })
+    t.ok(r.error and r.error.message:find("REFramework menu", 1, true), "refused with the reason")
+    t.eq(next(down()), nil, "nothing sent")
+    send({ session = "other", id = 1, command = "state" })
+    x.frame(3)
+    t.eq(response().result.interaction.reframework_menu_open.value, true, "the state tells")
+    x.frame(4)
+    mock.drawing_ui = false
+    local r2 = x.act(5, { action = "follow", seconds = 3 })
+    t.ok(r2 and r2.ok, "accepted once the menu is closed: " .. tostring(r2 and r2.error and r2.error.message))
+    for i = 1, 4 do x.frame(5 + i) end
+    mock.drawing_ui = true
+    local ok2 = x.act(11, { action = "follow", seconds = 3 })
+    t.ok(ok2.error, "refused again")
+    mock.drawing_ui = nil
 end
 
 function S.open_door_needs_a_door_close_by(t)

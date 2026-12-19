@@ -12,7 +12,9 @@ def field(v):
 
 
 class Fake:
-    def __init__(self, enemies=1, outcome="hit", health=1000, loaded=10, capacity=10, grabbed=False, refuse=None, kind="Objective", low=False, door_prompt=False, locked=False, key_list=False, stuck_menu=False, lock_data=None):
+    def __init__(self, enemies=1, outcome="hit", health=1000, loaded=10, capacity=10, grabbed=False, refuse=None, kind="Objective", low=False, door_prompt=False, locked=False, key_list=False, stuck_menu=False, lock_data=None, key_hint=None, cutscene_for=0):
+        self.cutscene_for = cutscene_for
+        self.key_hint = key_hint
         self.lock_data = lock_data
         self.key_list, self.stuck_menu, self.menu = key_list, stuck_menu, False
         self.door_prompt, self.locked = door_prompt, locked
@@ -47,7 +49,7 @@ class Fake:
                 "weapon": field({"id": 1, "name": "SG-09 R", "loaded": self.loaded, "base_capacity": self.capacity}),
                 "targets": field([goal] if self.goal > 2.5 else []),
                 "navigation": {"selected_target": field({"name": "Objective", "distance": self.goal})},
-                "game": {}}}
+                "game": {"objective": ({"status": "unavailable"} if self.__dict__.get("cutscene_polls", 0) > 0 and not self.__dict__.update(cutscene_polls=self.cutscene_polls - 1) else field("Reach the door")), "area_maps": field(["Loc4000"])}}}
         a = params["action"]
         self.sent.append((a, params.get("button")))
         if a == "open_door" and self.key_list:
@@ -56,6 +58,10 @@ class Fake:
             self.menu = False
         if a == "open_door" and self.locked:
             return {"ok": False, "error": {"code": "refused", "message": "the door is locked and needs Old Key"}}
+        if a == "interact_here":
+            self.cutscene_polls = self.cutscene_for
+        if a == "follow" and self.key_hint and self.goal - 10 <= 3:
+            self.add(type="speech", text=self.key_hint)
         if a == "follow" and self.door_prompt and self.goal - 10 <= 3:
             self.add(type="speech", text="F or Enter.")
         if self.refuse and a == "shoot":
@@ -103,8 +109,9 @@ check("budget ends the run", r["stopped_because"], "time budget spent")
 
 f = Fake(enemies=0, kind="Door")
 r = run(f)
-check("no quest point: goes to a door", ([a for a, _ in f.sent[:3]], r["stopped_because"]),
-      (["select", "press", "follow"], "nothing left to walk to"))
+check("no quest point: goes to a door, steps forward and turns again before following",
+      ([a for a, _ in f.sent[:5]], r["stopped_because"]),
+      (["select", "press", "move", "press", "follow"], "nothing left to walk to"))
 check("no auto walk here either", "walk" in [a for a, _ in f.sent], False)
 f = Fake(enemies=0, kind="Person")
 check("a person is not a place to walk to", run(f)["stopped_because"], "nothing left to walk to")
@@ -154,6 +161,17 @@ check("the key item list is closed with Escape", ("press", "cancel") in f.sent, 
 check("only after the door was tried", [a for a, _ in f.sent].index("open_door") < f.sent.index(("press", "cancel")), True)
 check("the run went on", r["stopped_because"], "nothing left to walk to")
 check("it was announced", any("key item list" in t for k, t, _ in f.announced), True)
+f = Fake(enemies=0, kind="Door", key_hint="Plank door: press F, then Enter twice to use the Hunter's Lodge Key. Then step right to the handle and press F to open")
+run(f)
+acts = [a for a, _ in f.sent]
+check("the mod's key hint is acted on: use the key, then step to the side it named",
+      acts[acts.index("use_key"):acts.index("use_key") + 2] if "use_key" in acts else None, ["use_key", "move"])
+f = Fake(enemies=0, kind="Door", key_hint="Here: Curtain in the basement: press F to push it aside. A cutscene follows", cutscene_for=3)
+r = run(f)
+acts = [a for a, _ in f.sent]
+check("F is pressed at the curtain place", "interact_here" in acts, True)
+check("the test waits for the cutscene and says so", [t for k, t, _ in f.announced if "cutscene" in t][:2],
+      ["a cutscene follows, waiting for it to end", "the cutscene ended, playing on"])
 f = Fake(enemies=0, kind="Door", door_prompt=True, key_list=True, stuck_menu=True)
 r = run(f)
 check("a menu that will not close stops the run", r["stopped_because"], "a menu is still open after Escape")

@@ -133,6 +133,7 @@ function M.install()
     Vector3f = { new = function(x, y, z) return { x = x, y = y, z = z } end }
     reframework = {
         is_key_down = function(_, vk) return M.keys[vk] == true end,
+        is_drawing_ui = function() return M.drawing_ui == true end,
         get_game_name = function() return "re4" end,
     }
     re = {

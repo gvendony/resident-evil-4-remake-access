@@ -13,6 +13,7 @@ local M = {}
 local GUARD_FILE = "re4access_qa/guard.json"
 local GUARD_SILENCE = 1.0     -- seconds without a new beat: the guard is gone
 local TAP_FRAMES = 4
+local FOLLOW_TAP_S = 1.0   -- seconds between taps of the navigation key while following
 local MAX_MOVE_MS, MAX_WALK_S, MAX_SHOOT_S = 3000, 8, 6
 local VK_HOLD, VK_SHOT = 0xA3, 0xA1     -- Right Ctrl raises the weapon, Right Shift fires
 local FOCUS, HIT_WAIT, SHOOT_RANGE = 0.6, 0.7, 25
@@ -21,6 +22,11 @@ local MOVE = { forward = 0x57, back = 0x53, left = 0x41, right = 0x44 }
 local VK_SHIFT = 0xA0
 local VK_INTERACT = 0x46     -- F, only through open_door (never through press: F also decides in menus)
 local DOOR_RANGE, DOOR_PROMPT_S, DOOR_LOCKED_S = 3.0, 8.0, 30.0
+local VK_ENTER = 0x0D       -- Enter, only through use_key (the key item list: select the key, then "Use")
+local USE_KEY_RANGE, USE_KEY_HINT_S = 5.0, 25.0
+local MENU_SPEECH_S = 30.0   -- an act takes several seconds to arm
+local MENU_CONFIRM_FORBIDDEN = { "quit", "exit", "title", "load", "save", "delete", "erase", "new game", "continue", "restart", "retry", "yes", "reset" }
+local USE_KEY_WAITS = { 1.2, 0.8, 0.8 }   -- seconds after F (the list opens), after the first Enter, after the second
 local BUTTONS = {
     cancel = 0x1B, up = 0x26, down = 0x28, left = 0x25, right = 0x27,
     inventory = 0x09, map = 0x56, reload = 0x52, crouch = 0x45, quickturn = 0x51,
@@ -134,6 +140,14 @@ local function guard_ready()
 end
 
 -- Why no input may be sent now, or nil.
+-- REFramework's own overlay takes keys the game needs (the arrows of the camera turn
+-- among them, observed 2026-12-18 in the first autonomous session: W walked, the
+-- turns never finished). While it is drawn no test input is sent.
+local function reframework_ui()
+    local ok, open = pcall(function() return reframework:is_drawing_ui() end)
+    return ok and open == true
+end
+
 function M.blocked()
     if config.get("qa_test_input") ~= true then return "test input is off in the settings menu" end
     if not guard_ready() then return "the guard is not armed" end
@@ -142,6 +156,7 @@ function M.blocked()
     if grabbed() then return "a grab or quick time event is happening" end
     local n = native()
     if not (n and n.is_foreground and n.is_foreground()) then return "the game is not in the foreground" end
+    if reframework_ui() then return "the REFramework menu is open and takes keys: close it with Insert" end
     if n.physical_key_down then
         for _, k in ipairs(USER_KEYS) do
             if n.physical_key_down(k) then return "the user is at the keys" end
@@ -263,6 +278,9 @@ local START = {
         local vk = nav_vk("follow")
         if vk == nil then return "the follow key is not bound in the mod's settings" end
         job.until_t = clock.now() + p.seconds
+        -- The follow key is TAPPED about once a second, as a player does, so the
+        -- character is turned toward the path again and again while forward is held.
+        job.nav_vk, job.tap_left, job.next_tap = vk, TAP_FRAMES, clock.now() + FOLLOW_TAP_S
         hold(vk)
         hold(MOVE.forward)
     end,
@@ -299,6 +317,79 @@ local START = {
         job.frames = TAP_FRAMES
         hold(VK_INTERACT)
     end,
+    -- A door that takes a key from the bag: F opens the key item list, Enter selects the
+    -- key, Enter again chooses "Use". The mod must have said so a moment ago ("press F, then
+    -- Enter twice to use the ... Key"), a door must be the selected target, and the player
+    -- must stand at it. Enter is sent nowhere else.
+    use_key = function()
+        if menu_open() then return "a menu is open" end
+        local target = require("re4access.orientation").selected_target()
+        if target == nil or target.kind ~= "Door" or target.pos == nil then return "the selected target is not a door" end
+        local pos = where()
+        if pos == nil then return "no player" end
+        local d = math.sqrt((target.pos.x - pos.x) ^ 2 + (target.pos.z - pos.z) ^ 2)
+        if d > USE_KEY_RANGE then return string.format("the door is %.1f m away, more than %.0f m", d, USE_KEY_RANGE) end
+        local hinted, now = false, clock.now()
+        for i = #RE4ACCESS_QA_EVENTS.list, 1, -1 do
+            local e = RE4ACCESS_QA_EVENTS.list[i]
+            if now - e.t > USE_KEY_HINT_S then break end
+            if e.type == "speech" and type(e.text) == "string" and e.text:find("Enter", 1, true)
+                and e.text:find("Key", 1, true) then hinted = true; break end
+        end
+        if not hinted then return "the mod did not say a key is used here (no \"press F, then Enter\" hint)" end
+        job.extra = { door = target.name, distance = math.floor(d * 10 + 0.5) / 10 }
+        pcall(function() require("re4access.qa.status").announce("action", "using the key on the door") end)
+        job.seq, job.i, job.frames = { VK_INTERACT, VK_ENTER, VK_ENTER }, 1, TAP_FRAMES
+        hold(VK_INTERACT)
+    end,
+    -- The route guide names a place where F does something that is part of the way on:
+    -- "Here: Curtain in the basement: press F to push it aside". F is sent once, only when the
+    -- mod said exactly that a moment ago and no menu is open. Items ("press F to pick it up")
+    -- are not covered: the automatic pickup does that.
+    interact_here = function()
+        if menu_open() then return "a menu is open" end
+        local hint, now = nil, clock.now()
+        for i = #RE4ACCESS_QA_EVENTS.list, 1, -1 do
+            local e = RE4ACCESS_QA_EVENTS.list[i]
+            if now - e.t > DOOR_PROMPT_S then break end
+            if e.type == "speech" and type(e.text) == "string" and e.text:match("^Here: ")
+                and (e.text:find("press F to push", 1, true) or e.text:find("press F to open", 1, true)) then
+                hint = e.text; break
+            end
+        end
+        if hint == nil then return "the mod did not say that F does something here (no \"Here: ... press F to push/open\" line)" end
+        job.extra = { hint = hint:sub(1, 120), cutscene = hint:find("cutscene follows", 1, true) ~= nil }
+        pcall(function() require("re4access.qa.status").announce("action", "pressing F here") end)
+        job.frames = TAP_FRAMES
+        hold(VK_INTERACT)
+    end,
+    -- Enter in a menu, for settings such as the brightness. A menu must be open, and the item the
+    -- mod has just spoken must contain the text the caller expects (so the caller knows what
+    -- it confirms). Items that leave the game, load or erase are refused by name.
+    menu_confirm = function(p)
+        if not menu_open() then return "no menu is open" end
+        local want = p.expect:lower()
+        for _, bad in ipairs(MENU_CONFIRM_FORBIDDEN) do
+            if want:find(bad, 1, true) then return "that menu item is not confirmed by the test: " .. bad end
+        end
+        local heard, now = nil, clock.now()
+        for i = #RE4ACCESS_QA_EVENTS.list, 1, -1 do
+            local e = RE4ACCESS_QA_EVENTS.list[i]
+            if now - e.t > MENU_SPEECH_S then break end
+            -- the test system's own announcements are not menu items
+            if e.type == "speech" and type(e.text) == "string" and not e.text:match("^Test input")
+                and not e.text:match("^%u%l+: ") then heard = e.text; break end
+        end
+        if heard == nil then return "the mod has not spoken a menu item lately" end
+        local h = heard:lower()
+        if not h:find(want, 1, true) then return "the item is \"" .. heard:sub(1, 60) .. "\", not what was expected" end
+        for _, bad in ipairs(MENU_CONFIRM_FORBIDDEN) do
+            if h:find(bad, 1, true) then return "that menu item is not confirmed by the test: " .. bad end
+        end
+        job.extra = { item = heard:sub(1, 80) }
+        job.frames = TAP_FRAMES
+        hold(VK_ENTER)
+    end,
     shoot = function(p)
         if not combat_on() then return "test combat is off in the settings menu" end
         if menu_open() then return "a menu is open" end
@@ -329,6 +420,13 @@ local START = {
         if not require("re4access.camera").turn_by(p.degrees) then return "the camera cannot turn now" end
         job.until_t = clock.now() + 6
     end,
+    -- Levels the view (the mod's own camera_level): the camera can end up looking at the floor.
+    level_view = function()
+        if menu_open() then return "a menu is open" end
+        if not require("re4access.camera").level_view() then return "the camera cannot be levelled now" end
+        job.kind = "look"
+        job.until_t = clock.now() + 6
+    end,
     walk = function(p)
         if menu_open() then return "a menu is open" end
         local target = require("re4access.orientation").selected_target()
@@ -353,6 +451,10 @@ M.PARAMS = {
         offset = function(v) return type(v) == "number" and v >= 0.02 and v <= 0.5 end,
         settle = function(v) return type(v) == "number" and v >= 0.1 and v <= 1.0 end },
     open_door = {},
+    use_key = {},
+    interact_here = {},
+    level_view = {},
+    menu_confirm = { expect = function(v) return type(v) == "string" and #v >= 3 and #v <= 40 end },
     stop = {},
 }
 M.OPTIONAL = { run = true, offset = true, settle = true }
@@ -458,9 +560,23 @@ local function step()
     local why = M.blocked()
     -- A press of Escape or an arrow by the action itself is not the user.
     if why then return finish("aborted", why) end
-    if job.kind == "press" or job.kind == "open_door" then
+    if job.kind == "press" or job.kind == "open_door" or job.kind == "interact_here" or job.kind == "menu_confirm" then
         job.frames = job.frames - 1
         if job.frames <= 0 then finish("done") end
+    elseif job.kind == "use_key" then
+        if job.frames and job.frames > 0 then
+            job.frames = job.frames - 1
+            if job.frames == 0 then
+                for vk in pairs(job.held) do send(vk, false) end
+                job.held = {}
+                job.wait_until = clock.now() + USE_KEY_WAITS[job.i]
+            end
+        elseif clock.now() >= job.wait_until then
+            job.i = job.i + 1
+            if job.i > #job.seq then return finish("done") end
+            job.frames = TAP_FRAMES
+            hold(job.seq[job.i])
+        end
     elseif job.kind == "move" then
         if menu_open() then return finish("aborted", "a menu opened") end
         if clock.now() >= job.until_t then finish("done") end
@@ -472,7 +588,17 @@ local function step()
         if clock.now() >= job.until_t then finish("done", "time limit") end
     elseif job.kind == "follow" then
         if menu_open() then return finish("aborted", "a menu opened") end
-        if clock.now() >= job.until_t then finish("done") end
+        if clock.now() >= job.until_t then return finish("done") end
+        if job.tap_left and job.tap_left > 0 then
+            job.tap_left = job.tap_left - 1
+            if job.tap_left == 0 then
+                job.held[job.nav_vk] = nil
+                send(job.nav_vk, false)
+            end
+        elseif clock.now() >= job.next_tap then
+            job.tap_left, job.next_tap = TAP_FRAMES, clock.now() + FOLLOW_TAP_S
+            hold(job.nav_vk)
+        end
     elseif job.kind == "shoot" then
         M.shoot_step()
     end

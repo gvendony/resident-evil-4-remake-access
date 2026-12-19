@@ -90,6 +90,33 @@ local function update_los(pl)
     local t = clock.now()
     if t < los_next then return end
     los_next = t + LOS_INTERVAL
+    -- Synchronous test (2026-12-19): a ray from head height to the enemy's head.
+    -- Blocked when the first thing it hits is solid and not the enemy. The old test stopped 2.5 m short of the enemy, so a wall or door
+    -- within that distance of it was never seen: upstairs in the lodge the
+    -- autopilot shot 20 times at an enemy behind a wall. Falls back to the asynchronous rays below without physics.
+    local okp = pcall(function()
+        local radar = require("re4access.radar")
+        for _, e in ipairs(M.live()) do
+            local dx, dy, dz = e.pos.x - pl.x, e.pos.y - pl.y, e.pos.z - pl.z
+            local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+            if d <= LOS_RANGE and d > 1.5 then
+                local from = Vector3f.new(pl.x, pl.y + 1.6, pl.z)
+                local hd, name = radar.probe_ray(from, Vector3f.new(e.pos.x, e.pos.y + 1.6, e.pos.z))
+                -- Anything solid before the enemy blocks the shot, props included:
+                -- 2026-12-19 a fallen tree trunk ("OptimizedPropsRoot") 1.5 m ahead
+                -- took every bullet while the autopilot kept firing. Characters
+                -- (names "ch<digit>...") and the last half metre do not count
+                -- (the enemy's own collider).
+                local wall = hd ~= nil and hd < d - 0.5 and not (type(name) == "string" and name:find("^ch%d") ~= nil)
+                los[tostring(e.ctx)] = not wall
+            elseif d <= 1.5 then
+                los[tostring(e.ctx)] = true
+            else
+                los[tostring(e.ctx)] = nil   -- too far to know
+            end
+        end
+    end)
+    if okp then return end
     local rays = {}
     for _, e in ipairs(M.live()) do
         local dx, dy, dz = e.pos.x - pl.x, e.pos.y - pl.y, e.pos.z - pl.z

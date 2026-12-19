@@ -16,6 +16,8 @@ local list = {
     "re4access.radar",
     "re4access.walls",
     "re4access.beacons",
+    "re4access.traps",
+    "re4access.objective_watch",
     "re4access.route",
     "re4access.autowalk",
     "re4access.player_state",
@@ -43,6 +45,9 @@ if config.get("debug_probe") then
     list[#list + 1] = "re4access.gui_probe"
     list[#list + 1] = "re4access.type_dump"
     list[#list + 1] = "re4access.nav_probe"
+    list[#list + 1] = "re4access.live_nav_probe"
+    list[#list + 1] = "re4access.sync_ray_probe"
+    list[#list + 1] = "re4access.box_watch"
     list[#list + 1] = "re4access.remote"
     list[#list + 1] = "re4access.dev_link"
     list[#list + 1] = "re4access.fight_rec"

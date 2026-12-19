@@ -48,11 +48,13 @@ local defaults = {
     aim_assist_head = false, target_scope = "room", tracker_range = 80,
     -- Keys given up on 2026-12-02 (the settings menu does these now); "" = unbound.
     aim_assist_key = "", auto_pickup_key = "",
-    qa_voice = "Noemi",      -- SAPI voice for the test status messages ("" = the screen reader)
+    qa_voice = "",           -- SAPI voice for the test status messages ("" = the screen reader, the default)
     qa_status_key = "F10",   -- reads the test status aloud (only while the test bridge is on)
     beacon_cues = true, beacon_range = 10, beacon_volume = 0.6,
     beacon_items = true, beacon_doors = true, beacon_ladders = true, beacon_crates = true, beacon_boxes = true,
     nav_tone = true, nav_hold = true,    -- navigation key (N): direction tone, hold to follow
+    objective_announce = true,   -- says a new objective and where it is (objective_watch.lua)
+    trap_cues = true,   -- bear traps: spoken warning, tone, auto-walk goes round (traps.lua)
     wall_cues = true, wall_cue_range = 2.0, wall_cue_volume = 0.6,   -- wall sounds (walls.lua)
 }
 local FREED_KEYS = { "sound_test_key", "route_tone_key", "update_key", "aim_assist_key", "auto_pickup_key" }

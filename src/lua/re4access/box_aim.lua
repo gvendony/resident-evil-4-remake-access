@@ -104,53 +104,50 @@ local function aim_at_box()
         return speech.say("Boxes cannot be read", true)
     end
     if #boxes == 0 then return speech.say("No box nearby", true) end
-    local rays = {}
+    -- Which boxes can a shot really reach? A ray from head height through the
+    -- box's centre must hit the box's own collider (a child of the box object)
+    -- first. Verified 2026-12-19 in a house: of 14 nearby GmWoodBox, only the
+    -- solid crate answered so; the others let the ray through to the wall
+    -- behind them (not solid there), and shots at them did nothing. Without
+    -- physics (tests) every box counts.
+    local seen, rejected = {}, 0
     local okr = pcall(function()
         local radar = require("re4access.radar")
-        for i, b in ipairs(boxes) do
-            local dx, dy, dz = b.pos.x - p.x, b.pos.y - (p.y + 1.4), b.pos.z - p.z
+        for _, b in ipairs(boxes) do
+            local from = { x = p.x, y = p.y + 1.4, z = p.z }
+            local dx, dy, dz = b.pos.x - from.x, b.pos.y - from.y, b.pos.z - from.z
             local d = math.sqrt(dx * dx + dy * dy + dz * dz)
-            if d > RAY_SHORT + 0.2 then
-                local f = (d - RAY_SHORT) / d
-                local from = Vector3f.new(p.x, p.y + 1.4, p.z)
-                local to = Vector3f.new(p.x + dx * f, p.y + 1.4 + dy * f, p.z + dz * f)
-                rays[#rays + 1] = { i = i, result = radar.start_ray(from, to), len = d - RAY_SHORT }
-            end
+            local mine = b.box:call("get_GameObject"):call("get_Name")
+            local to = Vector3f.new(b.pos.x + dx / d, b.pos.y + dy / d, b.pos.z + dz / d)
+            local hd, name, parent = radar.probe_ray(Vector3f.new(from.x, from.y, from.z), to)
+            -- A box is up to ~1 m deep, so its own collider can be hit well before its centre.
+            local own = hd ~= nil and (parent == mine or name == mine) and hd <= d + 1.0
+            if own then seen[#seen + 1] = b else rejected = rejected + 1 end
         end
     end)
-    if not okr or #rays == 0 then return choose(p, boxes) end
-    checking = { p = p, boxes = boxes, rays = rays, frames = 0 }
+    if not okr then return choose(p, boxes) end
+    log.info(string.format("box aim: %d boxes, %d solid and in reach, %d rejected", #boxes, #seen, rejected))
+    if #seen == 0 then return speech.say("No box in reach. Boxes nearby are behind something, on another level, or not solid", true) end
+    choose(p, seen)
 end
 
-local function check_rays()
-    local c = checking
-    c.frames = c.frames + 1
-    for _, r in ipairs(c.rays) do
-        if r.result:call("get_Finished") ~= true then
-            if c.frames < 30 then return end
-            break
-        end
-    end
-    local radar = require("re4access.radar")
-    local hidden = {}
-    for _, r in ipairs(c.rays) do
-        local okd, d = pcall(radar.hit_distance, r.result)
-        if okd and d ~= nil and d < r.len - 0.3 then hidden[r.i] = true end
-        pcall(r.result.release, r.result)
-    end
-    checking = nil
-    local seen = {}
-    for i, b in ipairs(c.boxes) do if not hidden[i] then seen[#seen + 1] = b end end
-    log.info(string.format("box aim: %d boxes, %d in sight", #c.boxes, #seen))
-    if #seen == 0 then return speech.say("No box in sight. Boxes nearby are behind something or on another level", true) end
-    choose(c.p, seen)
-end
+local function check_rays() checking = nil end
 
 choose = function(p, boxes)
     -- Many breakable props are GmWoodBox (jars, small crates on shelves).
     -- Boxes holding an item come first: those within STACK of an item point
     -- that lies "in a box" (orientation names it so).
     local first = boxes[1]
+    -- Observed 2026-12-19 (one house, 163 boxes): only 2 had a rigid body, and the
+    -- reachable one broke from pistol shots; 161 fixed ones (barrels, crates in
+    -- the walls) did not break from shots or the knife. A box with a rigid body
+    -- leads unless one holds an item.
+    for _, b in ipairs(boxes) do
+        local okr, rig = pcall(function()
+            return b.box:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.dynamics.RigidBodySet")) ~= nil
+        end)
+        if okr and rig then first = b break end
+    end
     local holders = {}
     for _, pt in ipairs(orientation.points_of({ "Item" }, RANGE + 2)) do
         if pt.name:find("in a box", 1, true) then holders[#holders + 1] = pt.pos end

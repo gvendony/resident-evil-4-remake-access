@@ -2,7 +2,7 @@
 
 RE4 Access is a screen reader accessibility mod for Resident Evil 4 (the 2023 remake, Steam version). It is made for blind and low-vision players. The mod reads menus, screens and the attache case through your screen reader. It tells you where doors, items and enemies are, and it can walk you to them. Assists that change how the game plays are separate switches, and most of them are off until you turn them on.
 
-This is an early preview (version 0.1.7). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
+This is an early preview (version 0.1.8). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ The mod comes in two forms. Both contain the same files. Close the game before i
 
 ### With the installer (recommended)
 
-1. Run RE4Access-Setup-0.1.7.exe.
+1. Run RE4Access-Setup-0.1.8.exe.
 2. The installer looks for the game in your Steam library. Check the folder it shows; it must be the folder that contains re4.exe. Change it if needed.
 3. Finish the installer and start the game from Steam.
 
@@ -25,7 +25,7 @@ The installer also installs REFramework (the mod loader, dinput8.dll) if it is n
 ### With the zip file
 
 1. Open the game folder. In Steam: right-click Resident Evil 4, then Manage, then Browse local files.
-2. Extract everything from RE4Access-0.1.7.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
+2. Extract everything from RE4Access-0.1.8.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
 3. Start the game.
 
 ### The first start
@@ -38,7 +38,7 @@ Windows Defender or another antivirus may warn about dinput8.dll; REFramework wo
 
 The mod speaks the selected entry of every menu, its value (sliders, switches) and its position, for example "Subtitles, On, 3 of 12". Descriptions are read after a short pause. Screens without a list (brightness, warnings, loading screens) are read when they appear.
 
-In gameplay, the mod announces objectives, subtitles, tutorials, the equipped weapon, health warnings, enemies coming close, and "Blocked" when you walk into an obstacle.
+In gameplay, the mod announces objectives, subtitles, tutorials, the equipped weapon, health warnings, enemies coming close, and "Blocked" when you walk into an obstacle. When the game sets a new objective, the mod says it together with the distance and direction of its map marker (Announce new objectives, in the Navigation category of the settings menu).
 
 The game's own keys stay the same: W A S D to move, the arrow keys turn the camera, F or Enter to interact, Right Ctrl or the right mouse button to raise the weapon, Right Shift or the left mouse button to shoot, R to reload, Space for the knife, E to crouch, Q for a quick turn, Tab or I for the attache case, V or M for the map, Escape or P for the pause menu.
 
@@ -92,7 +92,9 @@ Breakable boxes: a sharp click comes from the nearest unbroken wooden box, sever
 
 Walls: while you move, a tone warns of a wall in your way, higher and faster the closer it is. A soft click marks a wall right beside you, and a thud means you are pressing into a wall.
 
-Each of these can be turned off, and its volume and distance changed, in the Sounds category of the settings menu.
+Bear traps: when an armed bear trap is within 7 metres, the mod says so once with its distance and direction. Within 3 metres a low tone sounds from its side, faster the closer you are. Automatic walking goes round it.
+
+Each of these can be turned off in the Sounds category of the settings menu, where volumes and distances can be changed too.
 
 ## The attache case and files
 

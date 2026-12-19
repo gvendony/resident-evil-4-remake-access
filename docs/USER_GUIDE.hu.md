@@ -2,7 +2,7 @@
 
 Az RE4 Access képernyőolvasós akadálymentesítő mod a Resident Evil 4-hez (a 2023-as remake Steam-es kiadásához), vak és gyengénlátó játékosoknak. A mod a képernyőolvasón keresztül felolvassa a menüket, a képernyőket és az aktatáskát, megmondja, merre vannak az ajtók, a tárgyak és az ellenségek, és oda is tud vezetni. A játékmenetet módosító segítségek külön kapcsolhatók, és többségük alapból ki van kapcsolva.
 
-Ez egy korai előzetes kiadás (0.1.7-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
+Ez egy korai előzetes kiadás (0.1.8-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
 
 ## Követelmények
 
@@ -16,7 +16,7 @@ A modot kétféleképpen lehet telepíteni, mindkettő ugyanazokat a fájlokat t
 
 ### Telepítővel (ajánlott)
 
-1. Futtasd az RE4Access-Setup-0.1.7.exe fájlt.
+1. Futtasd az RE4Access-Setup-0.1.8.exe fájlt.
 2. A telepítő megkeresi a játékot a Steam-könyvtárban. Ellenőrizd a megadott mappát: annak kell lennie, amelyikben az re4.exe van. Szükség esetén módosítsd.
 3. Fejezd be a telepítést, és indítsd a játékot a Steamből.
 
@@ -25,7 +25,7 @@ A telepítő a REFramework modbetöltőt (dinput8.dll) is felteszi, ha még ninc
 ### Zip fájlból
 
 1. Nyisd meg a játék mappáját. A Steamben: jobb gomb a Resident Evil 4-en, Kezelés, Helyi fájlok tallózása.
-2. Csomagold ki az RE4Access-0.1.7.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
+2. Csomagold ki az RE4Access-0.1.8.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
 3. Indítsd el a játékot.
 
 ### Az első indítás
@@ -38,7 +38,7 @@ A Windows Defender vagy más vírusirtó figyelmeztethet a dinput8.dll miatt, me
 
 A mod minden menüben felolvassa a kijelölt elemet, az értékét (csúszka, kapcsoló) és a helyét, például "Subtitles, On, 3 of 12". A leírás rövid szünet után hangzik el. A lista nélküli képernyőket (fényerő, figyelmeztetések, töltőképernyő) megjelenéskor olvassa fel.
 
-Játék közben bemondja a célokat, a feliratokat, a tippeket, a kézben lévő fegyvert, az életerő-figyelmeztetéseket, a közeledő ellenséget, és azt, hogy "Blocked", ha akadálynak mész.
+Játék közben bemondja a célokat, a feliratokat, a tippeket, a kézben lévő fegyvert, az életerő-figyelmeztetéseket, a közeledő ellenséget, és azt, hogy "Blocked", ha akadálynak mész. Amikor a játék új célt ad, a mod bemondja a térképjelzőjének távolságával és irányával együtt (Announce new objectives, a beállítások menü Navigation kategóriájában).
 
 A játék saját billentyűi változatlanok: W A S D mozgás, a nyilak a kamerát forgatják, F vagy Enter a használat, jobb Ctrl vagy jobb egérgomb a fegyver felemelése, jobb Shift vagy bal egérgomb a lövés, R az újratöltés, Szóköz a kés, E a guggolás, Q a gyors megfordulás, Tab vagy I az aktatáska, V vagy M a térkép, Escape vagy P a szünet menü.
 
@@ -92,7 +92,9 @@ Törhető ládák: a legközelebbi ép faládából éles kattanás szól, máso
 
 Falak: mozgás közben hang figyelmeztet az utadban lévő falra, minél közelebb van, annál magasabb és szaporább. Halk kattanás jelzi a közvetlenül melletted lévő falat, a tompa puffanás pedig azt, hogy nekimentél.
 
-Mindegyik kikapcsolható, a hangereje és a távolsága is állítható a beállítások menü Sounds kategóriájában.
+Medvecsapdák: ha élesített medvecsapda van 7 méteren belül, a mod egyszer bemondja a távolságát és az irányát. 3 méteren belül mély hang szól az irányából, minél közelebb vagy, annál szaporábban. Az automatikus séta kikerüli.
+
+Mindegyik kikapcsolható a beállítások menü Sounds kategóriájában, a hangerők és a távolságok is ott állíthatók.
 
 ## Aktatáska és dokumentumok
 
