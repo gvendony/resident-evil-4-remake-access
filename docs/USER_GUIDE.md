@@ -2,7 +2,7 @@
 
 RE4 Access is a screen reader accessibility mod for Resident Evil 4 (the 2023 remake, Steam version). It is made for blind and low-vision players. The mod reads menus, screens and the attache case through your screen reader. It tells you where doors, items and enemies are, and it can walk you to them. Assists that change how the game plays are separate switches, and most of them are off until you turn them on.
 
-This is an early preview (version 0.1.8). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
+This is an early preview (version 0.1.9). It has been played blind from the start of the game through the village and the area after it. Later chapters have not been tested yet. Expect rough edges, and please report what does not work.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ The mod comes in two forms. Both contain the same files. Close the game before i
 
 ### With the installer (recommended)
 
-1. Run RE4Access-Setup-0.1.8.exe.
+1. Run RE4Access-Setup-0.1.9.exe.
 2. The installer looks for the game in your Steam library. Check the folder it shows; it must be the folder that contains re4.exe. Change it if needed.
 3. Finish the installer and start the game from Steam.
 
@@ -25,7 +25,7 @@ The installer also installs REFramework (the mod loader, dinput8.dll) if it is n
 ### With the zip file
 
 1. Open the game folder. In Steam: right-click Resident Evil 4, then Manage, then Browse local files.
-2. Extract everything from RE4Access-0.1.8.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
+2. Extract everything from RE4Access-0.1.9.zip into that folder, keeping the folder structure. Afterwards the game folder contains dinput8.dll and a reframework folder next to re4.exe.
 3. Start the game.
 
 ### The first start
@@ -61,7 +61,7 @@ Finding your way:
 - PageUp and PageDown: change the target category (all, doors, items and so on).
 - L: targets in the whole area or in this room only.
 - N or F7: navigation assistance. Press once: the camera turns toward the next point of the way, a tone sounds from that direction, and the distance is said. With no target chosen it leads to the game's objective. Hold it: the camera keeps following the way, and the tone rises and settles in the centre as you face it. Let go to stop.
-- F8: walk to the selected target automatically; press again to stop. Walking also stops when you move yourself.
+- F8: walk to the selected target automatically; press again to stop. Walking also stops when you press S, A, D or Ctrl. A cart blocking the road is pushed aside on the way.
 - K: go back to following the recorded path.
 - Comma and Period: turn the camera 45 degrees left or right.
 - End: level the camera (look straight ahead).
@@ -78,7 +78,11 @@ Fighting:
 - C: box aim: the camera turns to the nearest wooden crate in sight; raise the weapon and shoot it open.
 - Head aim assist and automatic pick-up are switched in the settings menu: with the assist on, the camera follows the head of the enemy closest to the view while you aim; with automatic pick-up on, free items you walk past are picked up and the item screen is closed after its name is read.
 
-Grab escape: when an enemy grabs you, the mod presses the break-free key (Space) for you, which also does the knife escape when the game offers it. This can be turned off in the settings file (qte_auto).
+Grab escape: when an enemy grabs you, the mod presses the break-free key (Space) for you, which also does the knife escape when the game offers it. This can be turned off in the settings menu (Fighting, Grab escape help).
+
+Auto parry: when the game offers a parry, the mod presses the knife key for you. The knife must not be broken. This can be turned off in the settings menu (Fighting, Auto parry).
+
+Locked gates: when a door or gate did not open for F and you keep walking into it, the mod says that it is locked.
 
 Hit cues: a short click when one of your shots hits an enemy (panned toward it), and a low tone with "Enemy down" when an enemy dies. Turn them off with hit_cues in the settings file.
 
@@ -139,6 +143,7 @@ Settings are in the game folder, in reframework\data\re4access_config.json. The 
 - enemy_cues, enemy_cue_volume: tones for nearby enemies (the three nearest, one after another) and their level (0 to 1).
 - hit_cues: hit and kill cues.
 - qte_auto: automatic grab escape.
+- auto_parry: automatic parry.
 - auto_pickup, auto_pickup_close: automatic pick-up and closing the item screen.
 - aim_assist_head: the head aim assist (false = off).
 - mouse_park_auto: move the mouse pointer aside when a menu opens.

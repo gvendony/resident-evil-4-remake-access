@@ -149,6 +149,35 @@ function M.action_near(pos, r)
     return false
 end
 
+local MECHANISMS = { ["Windmill drive"] = true, ["Windmill lever"] = true, Lever = true }
+
+-- The nearest lever or drive within r metres of p, or nil: what opens a closed
+-- gate that offers nothing itself (2026-12-19, the portcullis under the windmill).
+function M.mechanism_near(p, r)
+    local ok, list = pcall(holders)
+    if not ok then return nil end
+    local best = nil
+    for _, h in ipairs(list) do
+        local name = M.name_of(h.key)
+        if name and MECHANISMS[name] then
+            local d = math.sqrt((h.pos.x - p.x) ^ 2 + (h.pos.z - p.z) ^ 2)
+            if d <= r and math.abs(h.pos.y - p.y) <= 8 and (best == nil or d < best.d) then
+                best = { name = name, pos = h.pos, d = d }
+            end
+        end
+    end
+    return best
+end
+
+-- Pure: what an entry needs, as said after its distance.
+function M.need_text(e)
+    if e.needs then return ", needs " .. e.needs end
+    if not e.needs_item then return "" end
+    -- A portcullis asks for no item itself: a mechanism raises it.
+    if e.name == "Iron gate" then return ", may need a lever or mechanism" end
+    return ", needs a key item"
+end
+
 -- Interaction points within RANGE, nearest first. Holders at the same spot
 -- (a crate and its generic "Before" trigger) are one entry.
 function M.nearby(p)
@@ -261,7 +290,7 @@ local function entry_text(e, i)
     local h = ""
     if dy and dy > 1.5 then h = ", above" elseif dy and dy < -1.5 then h = ", below" end
     return string.format("%s, %d meters, %s%s%s, %d of %d", e.name, math.floor((d or e.d) + 0.5),
-        words or "", h, e.needs and (", needs " .. e.needs) or (e.needs_item and ", needs a key item" or ""), i, #list)
+        words or "", h, M.need_text(e), i, #list)
 end
 
 local function close(msg)

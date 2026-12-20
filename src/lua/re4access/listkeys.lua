@@ -1,4 +1,8 @@
 -- Keys for the mod's own lists (tracker X, target list Y).
+-- 2026-12-20: the plugin no longer has a keyboard hook. Inside the game
+-- process it never got a key while the game had focus, and with it loaded
+-- NVDA's commands did not work in the game; so the keys are read by edge
+-- detection and the game sees them too.
 -- The plugin's keyboard hook (capture_keys / poll_keys) takes the keys from
 -- the game and queues them. If the hook delivers nothing (observed
 -- 2026-11-30: the item list opened but the arrows did nothing), the keys are

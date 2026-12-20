@@ -27,6 +27,7 @@ local knife_logged = false
 local KNIFE_WINDOW = 1.5  -- seconds a knife escape prompt counts after it was read
 local drawn, last = {}, {}
 local active = false
+local was_held = false
 local frame = 0
 local down = false
 local shift_down = false
@@ -63,8 +64,47 @@ end
 
 function M.grabbed() return next(last) ~= nil end
 
+-- Auto parry (config auto_parry, asked for 2026-12-19): when the game's PARRY
+-- prompt appears, one press of the knife key (Space). It needs a knife that is
+-- not broken. seen is when the prompt's icon was last read.
+local PARRY_FRESH, PARRY_GONE, PARRY_HOLD = 0.4, 0.8, 0.15
+local parry = { seen = -10 }
+
+-- Pure: should the knife key go down, stay as it is (nil) or be released (false)?
+function M.parry_step(seen, now, allowed)
+    local new = false
+    if seen and now - seen <= PARRY_FRESH then
+        new = seen - parry.seen > PARRY_GONE
+        parry.seen = seen
+    end
+    if parry.held and (now - parry.held >= PARRY_HOLD or not allowed) then
+        parry.held = nil
+        return false
+    end
+    if new and allowed and not parry.held then
+        parry.held = now
+        return true
+    end
+    return nil
+end
+
+local function parry_frame(menu_open)
+    local mr = package.loaded["re4access.menu_reader"]
+    local allowed = config.get("auto_parry") ~= false and not active and not menu_open
+        and not (mr and mr.menu_active and mr.menu_active())
+    local seen = RE4ACCESS_ICONS and RE4ACCESS_ICONS["PARRY"]
+    local press = M.parry_step(seen, require("re4access.clock").now(), allowed)
+    if press == true then
+        send(VK_SPACE, true)
+        log.info("qte: parry prompt, pressing Space")
+    elseif press == false and not active then
+        send(VK_SPACE, false)
+    end
+end
+
 function M.on_unload()
-    if down then key(false) end
+    if down or parry.held then key(false) end
+    parry.held = nil
     if shift_down then shift(false) end
     active = false
 end
@@ -75,6 +115,16 @@ function M.on_frame()
     if frame % 4 == 0 then last, drawn = drawn, {} end
     local knife = knife_prompt()
     local grabbed = next(last) ~= nil or knife
+    -- 2026-12-19: the assist's Space went to the mod's settings menu, where it
+    -- switched "Grab escape help" off. A starting grab closes the menu, and
+    -- Space is never pressed while it is open.
+    local menu = package.loaded["re4access.settings_menu"]
+    if menu and menu.is_open then
+        if grabbed and not was_held then menu.dismiss() end
+        was_held = grabbed
+        if menu.is_open() then grabbed, knife = false, false end
+    end
+    parry_frame(menu and menu.is_open and menu.is_open())
     if config.get("qte_auto") == false then grabbed, knife = false, false end
     if grabbed and not active then
         active = true

@@ -43,7 +43,7 @@ local defaults = {
     settings_key = "Backspace",    -- opens the settings menu (gameplay only); "" disables
     settings_version = 2,          -- 2: sound test, path tone, update and aim keys moved into the menu
     -- Settings that used to be read by the code only (defaults as the code assumed them):
-    enemy_cues = true, qte_auto = true, announce_weapon = true, health_warnings = true,
+    enemy_cues = true, qte_auto = true, auto_parry = true, announce_weapon = true, health_warnings = true,
     auto_pickup = true, auto_pickup_close = true, autowalk_run = true,
     aim_assist_head = false, target_scope = "room", tracker_range = 80,
     -- Keys given up on 2026-12-02 (the settings menu does these now); "" = unbound.

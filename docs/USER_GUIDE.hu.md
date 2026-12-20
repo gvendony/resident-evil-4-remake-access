@@ -2,7 +2,7 @@
 
 Az RE4 Access képernyőolvasós akadálymentesítő mod a Resident Evil 4-hez (a 2023-as remake Steam-es kiadásához), vak és gyengénlátó játékosoknak. A mod a képernyőolvasón keresztül felolvassa a menüket, a képernyőket és az aktatáskát, megmondja, merre vannak az ajtók, a tárgyak és az ellenségek, és oda is tud vezetni. A játékmenetet módosító segítségek külön kapcsolhatók, és többségük alapból ki van kapcsolva.
 
-Ez egy korai előzetes kiadás (0.1.8-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
+Ez egy korai előzetes kiadás (0.1.9-es verzió). Vakon végigjátszották a játék elejétől a falun át az utána következő részig; a későbbi fejezetek még nincsenek kipróbálva. Hibákra számíts, és kérlek, jelezd, ami nem működik.
 
 ## Követelmények
 
@@ -16,7 +16,7 @@ A modot kétféleképpen lehet telepíteni, mindkettő ugyanazokat a fájlokat t
 
 ### Telepítővel (ajánlott)
 
-1. Futtasd az RE4Access-Setup-0.1.8.exe fájlt.
+1. Futtasd az RE4Access-Setup-0.1.9.exe fájlt.
 2. A telepítő megkeresi a játékot a Steam-könyvtárban. Ellenőrizd a megadott mappát: annak kell lennie, amelyikben az re4.exe van. Szükség esetén módosítsd.
 3. Fejezd be a telepítést, és indítsd a játékot a Steamből.
 
@@ -25,7 +25,7 @@ A telepítő a REFramework modbetöltőt (dinput8.dll) is felteszi, ha még ninc
 ### Zip fájlból
 
 1. Nyisd meg a játék mappáját. A Steamben: jobb gomb a Resident Evil 4-en, Kezelés, Helyi fájlok tallózása.
-2. Csomagold ki az RE4Access-0.1.8.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
+2. Csomagold ki az RE4Access-0.1.9.zip teljes tartalmát ebbe a mappába, a mappaszerkezetet megtartva. Utána a játék mappájában az re4.exe mellett ott lesz a dinput8.dll és a reframework mappa.
 3. Indítsd el a játékot.
 
 ### Az első indítás
@@ -61,7 +61,7 @@ Tájékozódás:
 - PageUp és PageDown: célpont-kategória váltása (mind, ajtók, tárgyak stb.).
 - L: célpontok az egész területen vagy csak ebben a szobában.
 - N vagy F7: navigációs segéd. Egy nyomásra a kamera a következő útpont felé fordul, abból az irányból hang szól, és elhangzik a távolság. Ha nincs választott cél, a játék feladatához vezet. Nyomva tartva a kamera folyamatosan követi az utat, és a hang emelkedik, majd középre áll, ahogy szembenézel vele. Elengedéskor megáll.
-- F8: automatikus séta a kiválasztott célponthoz; újra megnyomva leáll. Akkor is leáll, ha te magad mozogsz.
+- F8: automatikus séta a kiválasztott célponthoz; újra megnyomva leáll. Akkor is leáll, ha megnyomod az S, A, D vagy Ctrl billentyűt. Az utat elzáró szekeret útközben eltolja.
 - K: vissza a rögzített útvonal követéséhez.
 - Vessző és Pont: a kamera 45 fokos fordítása balra vagy jobbra.
 - End: a kamera vízszintbe állítása.
@@ -78,7 +78,11 @@ Harc:
 - C: ládacélzás: a kamera a legközelebbi látható faládára fordul; emeld fel a fegyvert, és lődd szét.
 - A fejcélzás-segédet és az automatikus tárgyfelvételt a beállítások menüben lehet be- és kikapcsolni. Bekapcsolt segédnél a kamera célzás közben a nézet közepéhez legközelebbi ellenség fejét követi; bekapcsolt felvételnél a szabadon fekvő tárgyakat felveszi, ha elhaladsz mellettük, és a név felolvasása után bezárja a tárgyképernyőt.
 
-Szabadulás megragadásból: ha egy ellenség elkap, a mod nyomja helyetted a kiszabadulás billentyűjét (Szóköz), ami a késes kiszabadulást is elvégzi, ha a játék felkínálja. Ez a beállításfájlban kikapcsolható (qte_auto).
+Szabadulás megragadásból: ha egy ellenség elkap, a mod nyomja helyetted a kiszabadulás billentyűjét (Szóköz), ami a késes kiszabadulást is elvégzi, ha a játék felkínálja. Ez a beállítások menüben kikapcsolható (Fighting, Grab escape help).
+
+Automatikus hárítás: amikor a játék hárítást kínál fel, a mod nyomja helyetted a kés billentyűjét. A késnek épnek kell lennie. A beállítások menüben kikapcsolható (Fighting, Auto parry).
+
+Zárt kapuk: ha egy ajtó vagy kapu nem nyílt ki az F-re, és tovább nyomulsz neki, a mod bemondja, hogy zárva van.
 
 Találatjelzés: rövid kattanás, ha egy lövésed eltalál egy ellenséget (az ellenség irányából), és mély hang "Enemy down" bemondással, ha egy ellenség meghal. A beállításfájlban kikapcsolható (hit_cues).
 
@@ -139,6 +143,7 @@ A beállítások a játék mappájában, a reframework\data\re4access_config.jso
 - enemy_cues, enemy_cue_volume: hangjelzés a közeli ellenségekről (a három legközelebbi, egymás után) és a hangereje (0 és 1 között).
 - hit_cues: találat- és öléshang.
 - qte_auto: automatikus kiszabadulás.
+- auto_parry: automatikus hárítás.
 - auto_pickup, auto_pickup_close: automatikus tárgyfelvétel és a tárgyképernyő bezárása.
 - aim_assist_head: a fejcélzás-segéd (false = ki).
 - mouse_park_auto: az egérmutató félretolása menü megnyitásakor.

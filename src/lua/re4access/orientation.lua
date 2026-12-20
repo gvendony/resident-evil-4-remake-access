@@ -651,7 +651,9 @@ local function pressed(name)
     local d = reframework:is_key_down(vk)
     local edge = d and not down[name]
     down[name] = d
-    return edge
+    -- A list or the settings menu has the keys (2026-12-19: Page Up in the
+    -- menu also switched the finder's category, whose speech cut off the menu's).
+    return edge and not RE4ACCESS_LIST_OPEN
 end
 
 -- Like pressed(), with a default key when the config has none.
@@ -661,7 +663,9 @@ local function pressed_default(name, default)
     local d = reframework:is_key_down(vk)
     local edge = d and not down[name]
     down[name] = d
-    return edge
+    -- A list or the settings menu has the keys (2026-12-19: Page Up in the
+    -- menu also switched the finder's category, whose speech cut off the menu's).
+    return edge and not RE4ACCESS_LIST_OPEN
 end
 
 -- Blocked detection: a movement key is held but the player does not move.
@@ -697,7 +701,9 @@ local function check_blocked()
         local aw = package.loaded["re4access.autowalk"]
         if (aw and aw.active and aw.active()) or t2 - (stuck.last_said or -10) < 4 then return end
         stuck.last_said = t2
-        speech.say("Blocked", false)
+        local gw = package.loaded["re4access.gate_watch"]
+        local locked = gw and gw.check()
+        speech.say(locked or "Blocked", locked ~= nil)
         log.info(string.format("blocked at (%.1f, %.1f, %.1f)", p.x, p.y, p.z))
     end
 end

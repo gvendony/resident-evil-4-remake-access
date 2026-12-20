@@ -15,6 +15,7 @@ local orientation = require("re4access.orientation")
 local pathfind = require("re4access.pathfind")
 local radar = require("re4access.radar")
 local route = require("re4access.route")
+local cart = require("re4access.cart")
 local M = {}
 
 local KEYS = { F8 = 0x77, F9 = 0x78, F10 = 0x79 }
@@ -94,6 +95,28 @@ local function crouching()
     return ok and v == true
 end
 
+-- Pure: press F at a climbing prompt now? Up and down moves are taken at once
+-- when the target is on that level; anything else only when the walk stalls
+-- (2026-12-19: at the windmill ladder the prompt flickered and the walk
+-- crouched instead).
+function M.should_climb(move, target_dy, stalled)
+    if move == nil then return false end
+    if move == "Climb Up" and target_dy > 1.5 then return true end
+    if (move == "Drop Down" or move == "Climb Down") and target_dy < -1.5 then return true end
+    return stalled == true
+end
+
+-- " Nearby: Windmill lever, 6 meters, ahead" when a lever or drive is near.
+local function mechanism_hint(p)
+    local it = package.loaded["re4access.interact"]
+    if not (it and it.mechanism_near) then return nil end
+    local m = it.mechanism_near(p, 20)
+    if not m then return nil end
+    local d, words = orientation.where(m.pos)
+    return string.format("A %s is nearby, %d meters, %s. Open the U list", m.name:lower(),
+        math.floor((d or m.d) + 0.5), words or "")
+end
+
 local function player_pos()
     local cm = sdk.get_managed_singleton("chainsaw.CharacterManager")
     local ok, p = pcall(function() return cm:call("getPlayerContextRef()"):call("get_Position") end)
@@ -112,6 +135,29 @@ local function wrap(a)
     while a > 180 do a = a - 360 end
     while a < -180 do a = a + 360 end
     return a
+end
+
+-- One frame of pushing a road-blocking cart (cart.lua).
+local function push_cart(p)
+    local at = walk.push.at
+    local dx, dz = at.x - p.x, at.z - p.z
+    local want = wrap(view_yaw() - math.deg(math.atan(dx, dz)))
+    local move = cart.step(walk.push, math.sqrt(dx * dx + dz * dz), want, clock.now())
+    if move ~= "walk" then release(VK_W) end
+    if move ~= "left" then release(VK_LEFT) end
+    if move ~= "right" then release(VK_RIGHT) end
+    if move ~= "hold" then release(0x46) end
+    if move == "walk" then press(VK_W)
+    elseif move == "left" then press(VK_LEFT)
+    elseif move == "right" then press(VK_RIGHT)
+    elseif move == "hold" then press(0x46)
+    else
+        walk.push = nil
+        walk.samples, walk.anchor, walk.best, walk.way = nil, nil, nil, nil
+        pathfind.clear_blocks()
+        log.info("autowalk: cart push " .. move)
+        if move == "fail" then speech.say("Could not face the cart", false) end
+    end
 end
 
 -- Start rays around the view direction; results arrive next frame.
@@ -234,6 +280,7 @@ local function step()
     end
     local p = player_pos()
     if p == nil then return stop("Position unknown") end
+    if walk.push then return push_cart(p) end
     local t = walk.target.pos
     local dx, dz = t.x - p.x, t.z - p.z
     local dist = math.sqrt(dx * dx + dz * dz)
@@ -267,7 +314,9 @@ local function step()
             dx, dz = wx, wz
             walk.way = { x = p.x + wx / math.max(wd, 0.01) * math.min(1.5, wd), y = p.y, z = p.z + wz / math.max(wd, 0.01) * math.min(1.5, wd) }
         elseif okw and w == nil and walk.blocks then
-            return stop("The way to " .. walk.target.name .. " is blocked. It may open later, or be reached from another side")
+            local hint = mechanism_hint(p)
+            return stop("The way to " .. walk.target.name .. " is blocked. " ..
+                (hint or "It may open later, or be reached from another side"))
         end
     end
 
@@ -294,6 +343,26 @@ local function step()
     -- turning in place and short pushes alternated at a closed door for
     -- minutes, and the short check never filled).
     local now = clock.now()
+    -- A fence, window, ladder or ledge: the game offers "Vault Over",
+    -- "Climb Up" or "Drop Down".
+    local ap = package.loaded["re4access.action_prompt"]
+    local move = ap and ap.traversal()
+    if move then
+        walk.move_seen = now
+        local stalled = false
+        for _, s in ipairs(walk.samples) do
+            if now - s.t >= 0.7 then stalled = (p.x - s.x) ^ 2 + (p.z - s.z) ^ 2 < 0.04 end
+        end
+        local c = walk.climbed
+        if (c == nil or now - c.t > 3) and M.should_climb(move, (walk.target.pos.y or p.y) - p.y, stalled) then
+            walk.climbed = { t = now }
+            walk.tap = { key = 0x46, frames = 8 }   -- F: Interact
+            walk.samples, walk.anchor, walk.best = nil, nil, nil
+            speech.say(move, false)
+            log.info("autowalk: " .. move .. ", pressing F")
+            return
+        end
+    end
     walk.anchor = walk.anchor or { x = p.x, z = p.z, t = now }
     local hard = false
     if math.sqrt((p.x - walk.anchor.x) ^ 2 + (p.z - walk.anchor.z) ^ 2) > 0.5 then
@@ -314,12 +383,30 @@ local function step()
     if hard or (now - first.t >= STUCK_SECONDS * 0.9 and moved < 0.3) then
         walk.samples = nil
         walk.turning, walk.turn_started = nil, nil
+        -- A cart across the road: push it, once a walk.
+        local at = not walk.cart_tried and cart.find(p)
+        if at then
+            walk.cart_tried = true
+            for key in pairs(walk.held) do release(key) end
+            speech.say("A cart blocks the way, pushing it", true)
+            log.info(string.format("autowalk: pushing the cart at (%.1f, %.1f)", at.x, at.z))
+            if crouching() then
+                walk.crouched_at = nil
+                walk.tap = { key = 0x45, frames = 8 }   -- E: stand up first
+            end
+            walk.push = { at = at }
+            return
+        end
         -- A closed door in the way (observed 2026-11-30: the lodge's crucifix
         -- room door had swung shut): press F once per door before anything else.
         local okd, doors = pcall(orientation.points_of, { "Door" }, 2.5)
         if okd and doors and doors[1] then
             walk.doors_tried = walk.doors_tried or {}
             local door = doors[1]
+            -- F was tried and the door is still in the way: locked.
+            local gw = package.loaded["re4access.gate_watch"]
+            local locked = walk.doors_tried[door.key or door.name] and gw and gw.check()
+            if locked then return stop(locked) end
             if not walk.doors_tried[door.key or door.name] then
                 walk.doors_tried[door.key or door.name] = true
                 -- Only where the game offers an action: a map "Gate" point at
@@ -328,8 +415,10 @@ local function step()
                 -- and nothing happened.
                 local it = package.loaded["re4access.interact"]
                 if it and it.action_near and not it.action_near(door.pos, 2.5) then
-                    speech.say("Closed gate, it does not open from this side", false)
                     log.info("autowalk: stuck by a door without an action")
+                    local hint = mechanism_hint(p)
+                    if hint then return stop("Closed gate. " .. hint) end
+                    speech.say("Closed gate, it does not open from this side", false)
                 else
                     walk.tap = { key = 0x46, frames = 8 }   -- F: Interact
                     speech.say("Opening the door", false)
@@ -341,7 +430,8 @@ local function step()
         -- Something low in the way (fallen tree, barbed wire: the game shows
         -- "E: Crouch / Stand", observed 2026-11-30 on the way to the lake):
         -- crouch once and try again; stand up again after a few metres.
-        if not walk.crouch_tried and not crouching() then
+        local climbing = walk.move_seen and now - walk.move_seen < 5
+        if not walk.crouch_tried and not climbing and not crouching() then
             walk.crouch_tried = true
             walk.crouched_at = { x = p.x, z = p.z }
             release(VK_SHIFT)   -- running stands the player up again

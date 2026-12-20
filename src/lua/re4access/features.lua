@@ -8,6 +8,8 @@ local list = {
     "re4access.settings_menu",
     "re4access.menu_reader",
     "re4access.screen_reader",
+    "re4access.action_prompt",
+    "re4access.gate_watch",
     "re4access.case_reader",
     "re4access.mouse",
     "re4access.speech_keys",

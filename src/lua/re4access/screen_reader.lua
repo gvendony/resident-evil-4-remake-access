@@ -16,6 +16,7 @@ local SKIP = {
     Gui_ui0300 = true,  -- chainsaw.MouseCursorGuiBehavior
     Gui_ui0200 = true,  -- chainsaw.GeneralGuideGuiBehavior (button hints)
     Gui_ui0900 = true,  -- chainsaw.WakeUpSlidesGuiBehavior (logos)
+    Gui_ui2160 = true,  -- action prompt (climb, vault, drop): action_prompt.lua
     -- Attache case: read by case_reader (tab, selected item); the ammo HUD
     -- (Gui_ui2030 "0 / 10") and slot counts (Gui_ui3002) would only be noise.
     Gui_ui3030 = true, Gui_ui3005 = true, Gui_ui3002 = true, Gui_ui2030 = true,

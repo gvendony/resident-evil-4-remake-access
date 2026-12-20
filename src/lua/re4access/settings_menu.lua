@@ -111,6 +111,8 @@ local items = {
       desc = "While you aim, turns the camera to the head of the nearest enemy in front of you and keeps it there. Does not shoot for you." },
     { category = "Fighting", key = "qte_auto", name = "Grab escape help", kind = "bool", default = true,
       desc = "When an enemy grabs you, presses the escape key for you, the fast presses the game asks for." },
+    { category = "Fighting", key = "auto_parry", name = "Auto parry", kind = "bool", default = true,
+      desc = "When the game offers a parry, presses the knife key for you. The knife must not be broken." },
     -- Other
     { category = "Other", key = "check_updates", name = "Check for updates", kind = "bool", default = true,
       desc = "Looks for a newer version of the mod on GitHub a little after the game starts, and tells you if there is one." },
@@ -127,6 +129,16 @@ local was_down = false
 local esc_down = false
 
 -- Add an entry from another module. Called with the same fields as above.
+function M.is_open() return open end
+
+-- Closes the menu if it is open (a grab: its Space would change a setting).
+function M.dismiss()
+    if not open then return end
+    open = false
+    listkeys.stop("settings menu")
+    log.info("settings menu: closed for a grab")
+end
+
 function M.register(item)
     for i, it in ipairs(items) do
         if it.key and it.key == item.key then items[i] = item return end

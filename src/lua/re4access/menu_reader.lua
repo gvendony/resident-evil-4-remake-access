@@ -294,6 +294,23 @@ end
 
 local LIST_REFRESH_CHECKS = 15  -- re-find list nodes every ~1 s; the tree walk is costly
 
+-- A list that stays hidden has been closed: forget what was said in it, so
+-- reopening it (the case's item menu, 2026-12-19) speaks the entry again. A
+-- few checks of grace, so a flicker does not repeat the line.
+local CLOSED_AFTER = 8
+
+function M.note_shown(st, key, shown)
+    st.hidden = st.hidden or {}
+    if shown then
+        st.hidden[key] = nil
+        return
+    end
+    st.hidden[key] = (st.hidden[key] or 0) + 1
+    if st.hidden[key] == CLOSED_AFTER then
+        st.lists[key], st.pending[key] = nil, nil
+    end
+end
+
 local function check_gui(name, element)
     local view = T.safe(element, "get_View")
     if view == nil then return end
@@ -347,6 +364,7 @@ local function check_gui(name, element)
     st.other_sel = table.concat(sels, ",")
 
     for i, list in ipairs(st.list_nodes) do
+        M.note_shown(st, tostring(T.safe(list, "get_Name")) .. "#" .. i, T.shown(list))
         if T.shown(list) and T.safe(list, "get_SelectedItem") ~= nil then
             last_menu_frame = frame  -- a menu is on screen: camera control stays off
         end
